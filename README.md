@@ -97,6 +97,12 @@ Any Windows game or emulator that supports an Xbox 360 controller, for example S
 
 phone gamepad, use phone as controller, phone to PC controller, virtual Xbox 360 controller, virtual gamepad Windows, ViGEmBus, vgamepad Python, remote gamepad over Wi-Fi, two player couch co-op PC, Android controller for PC, ADB USB gamepad, Xbox 360 controller emulator Python
 
+## Author
+
+**Muhammad Bilal** ([@Bilal-Sardar](https://github.com/Bilal-Sardar))
+
+Created and maintained by Muhammad Bilal. Feedback, issues, and pull requests are welcome.
+
 ## Credits
 
 - [ViGEmBus](https://github.com/nefarius/ViGEmBus) by Nefarius (virtual gamepad driver)
@@ -105,4 +111,4 @@ phone gamepad, use phone as controller, phone to PC controller, virtual Xbox 360
 
 ## License
 
-MIT (replace with your own if needed).
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
