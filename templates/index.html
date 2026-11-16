@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0f14">
+<title>Phone Gamepad</title>
+<style>
+  :root {
+    --u: 3.6px;                      /* 1% of screen height - set by JS */
+    --bg: #0b0f14;
+    --panel: #151b23;
+    --panel2: #1e2631;
+    --line: #2b3745;
+    --text: #e8eef5;
+    --muted: #8795a6;
+    --accent: #388bfd;
+    --a: #3fb950; --b: #f85149; --x: #388bfd; --y: #e3b341;
+    --sl: calc(env(safe-area-inset-left, 0px) + 3vw);
+    --sr: calc(env(safe-area-inset-right, 0px) + 3vw);
+    --sb: calc(env(safe-area-inset-bottom, 0px) + 3px);
+    --st: calc(env(safe-area-inset-top, 0px) + 2px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0; padding: 0;
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;     /* no pull-to-refresh / bounce */
+    touch-action: none;            /* no zoom / scroll / pan */
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .screen { position: absolute; inset: 0; display: none; }
+  .screen.show { display: flex; }
+
+  /* ------------------------------------------------------------------ */
+  /* Player selection                                                    */
+  /* ------------------------------------------------------------------ */
+  #select {
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  #select h1 { margin: 0; font-size: clamp(20px, 5vh, 32px); font-weight: 800; letter-spacing: -0.01em; }
+  #select .sub { margin: 0 0 4px; color: var(--muted); font-size: clamp(13px, 2.8vh, 16px); }
+
+  .cards { display: flex; gap: 14px; justify-content: center; width: 100%; max-width: 720px; flex-wrap: wrap; }
+  .card {
+    flex: 1 1 240px; max-width: 340px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  #card1 { --c: #388bfd; }
+  #card2 { --c: #f85149; }
+
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #3fb950; }
+  .card.taken .dot { background: #e3b341; }
+
+  button {
+    font-family: inherit; border: 0; color: #fff; cursor: pointer;
+    touch-action: manipulation;
+  }
+  .join {
+    height: clamp(52px, 15vh, 88px); border-radius: 12px;
+    font-size: clamp(17px, 3.6vh, 24px); font-weight: 800;
+    background: var(--c);
+  }
+  .join:active { filter: brightness(1.15); transform: scale(0.99); }
+  .card.taken .join { opacity: 0.55; }
+  .override {
+    display: none; height: 38px; border-radius: 10px;
+    background: var(--panel2); border: 1px solid var(--line);
+    font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .card.taken .override { display: block; }
+
+  #msg { min-height: 20px; margin: 0; font-size: 14px; color: #e3b341; text-align: center; }
+  #conn { margin: 0; font-size: 12px; color: var(--muted); }
+
+  /* ------------------------------------------------------------------ */
+  /* Controller                                                          */
+  /* ------------------------------------------------------------------ */
+  #pad { background: radial-gradient(120% 90% at 50% 0%, #121923 0%, var(--bg) 70%); }
+  #pad[data-p="1"] { --accent: #388bfd; }
+  #pad[data-p="2"] { --accent: #f85149; }
+
+  #rotate {
+    display: none; position: absolute; inset: 0; z-index: 30;
+    background: rgba(11, 15, 20, 0.97);
+    align-items: center; justify-content: center; text-align: center;
+    font-size: 18px; line-height: 1.5; padding: 24px;
+  }
+  #rotate b { display: block; font-size: 44px; margin-bottom: 8px; }
+  @media (orientation: portrait) { #pad.show #rotate { display: flex; } }
+
+  /* Shoulders */
+  .shoulders {
+    position: absolute; top: calc(var(--st) + var(--u) * 2);
+    display: flex; gap: calc(var(--u) * 2);
+  }
+  .shoulders.left  { left: var(--sl); }
+  .shoulders.right { right: var(--sr); }
+  .sh {
+    width: calc(var(--u) * 30); height: calc(var(--u) * 15);
+    border-radius: calc(var(--u) * 3);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: calc(var(--u) * 5.5);
+    background: linear-gradient(#27323f, #161d26);
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .sh.on { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(0.96); }
+
+  /* Center column */
+  #center {
+    position: absolute; left: 50%; top: calc(var(--u) * 23);
+    transform: translateX(-50%);
+    width: calc(var(--u) * 36);
+    display: flex; flex-direction: column; align-items: center;
+    gap: calc(var(--u) * 2.5);
+  }
+  #badge {
+    padding: calc(var(--u) * 1.2) calc(var(--u) * 5);
+    border-radius: 999px; background: var(--accent); color: #fff;
+    font-weight: 800; font-size: calc(var(--u) * 4.6);
+  }
+  .row { display: flex; gap: calc(var(--u) * 2); width: 100%; }
+  .mini {
+    flex: 1; height: calc(var(--u) * 9);
+    border-radius: calc(var(--u) * 4.5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--u) * 3.6); font-weight: 700;
+    background: var(--panel2); border: 1px solid var(--line); color: var(--muted);
+    text-align: center; line-height: 1.1;
+  }
+  .mini.small { height: calc(var(--u) * 7); font-size: calc(var(--u) * 3.2); }
+  .mini.on, .mini.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #ping { font-size: calc(var(--u) * 3.3); color: var(--muted); }
+  #ping.bad { color: var(--b); }
+
+  /* D-Pad */
+  #dpad {
+    position: absolute; left: var(--sl);
+    bottom: calc(var(--sb) + var(--u) * 3);
+    width: calc(var(--u) * 52); height: calc(var(--u) * 52);
+  }
+  .disc {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #1a2330, #0f151c);
+    border: 2px solid var(--line);
+  }
+  .arm, .hub {
+    position: absolute;
+    width: calc(var(--u) * 17.5); height: calc(var(--u) * 17.5);
+    background: var(--panel2); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hub { left: calc(var(--u) * 17.25); top: calc(var(--u) * 17.25); border-radius: calc(var(--u) * 1.5); }
+  .arm { border-radius: calc(var(--u) * 3); }
+  .arm::after {
+    content: ""; width: 48%; height: 48%; background: #6a7a8d;
+    clip-path: polygon(50% 8%, 92% 92%, 8% 92%);
+  }
+  .arm.on { background: var(--accent); border-color: var(--accent); }
+  .arm.on::after { background: #fff; }
+  .arm[data-dir="up"]    { left: calc(var(--u) * 17.25); top: calc(var(--u) * 1.5); }
+  .arm[data-dir="down"]  { left: calc(var(--u) * 17.25); top: calc(var(--u) * 33); }
+  .arm[data-dir="down"]::after  { transform: rotate(180deg); }
+  .arm[data-dir="left"]  { left: calc(var(--u) * 1.5);  top: calc(var(--u) * 17.25); }
+  .arm[data-dir="left"]::after  { transform: rotate(-90deg); }
+  .arm[data-dir="right"] { left: calc(var(--u) * 33);   top: calc(var(--u) * 17.25); }
+  .arm[data-dir="right"]::after { transform: rotate(90deg); }
+
+  #knob {
+    position: absolute; left: 50%; top: 50%;
+    width: calc(var(--u) * 12); height: calc(var(--u) * 12);
+    margin: calc(var(--u) * -6) 0 0 calc(var(--u) * -6);
+    border-radius: 50%; pointer-events: none; opacity: 0;
+    background: rgba(255, 255, 255, 0.14); border: 2px solid rgba(255, 255, 255, 0.55);
+  }
+
+  /* Face buttons */
+  #faces {
+    position: absolute; right: var(--sr);
+    bottom: calc(var(--sb) + var(--u) * 3);
+    width: calc(var(--u) * 58); height: calc(var(--u) * 58);
+  }
+  .face {
+    position: absolute;
+    width: calc(var(--u) * 22); height: calc(var(--u) * 22);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: calc(var(--u) * 9);
+    background: radial-gradient(circle at 35% 30%, #232d3a, #11171e);
+    border: calc(var(--u) * 0.9) solid var(--c); color: var(--c);
+    box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 2) rgba(0, 0, 0, 0.5);
+  }
+  .face.on {
+    background: var(--c); color: #0b0f14; transform: scale(0.92);
+    box-shadow: 0 0 calc(var(--u) * 5) var(--c);
+  }
+  .face[data-btn="y"] { --c: var(--y); left: calc(var(--u) * 18); top: calc(var(--u) * 1); }
+  .face[data-btn="x"] { --c: var(--x); left: calc(var(--u) * 1);  top: calc(var(--u) * 18); }
+  .face[data-btn="b"] { --c: var(--b); left: calc(var(--u) * 35); top: calc(var(--u) * 18); }
+  .face[data-btn="a"] { --c: var(--a); left: calc(var(--u) * 18); top: calc(var(--u) * 35); }
+
+  #toast {
+    position: absolute; left: 50%; bottom: calc(var(--sb) + var(--u) * 4);
+    transform: translateX(-50%); max-width: 50%;
+    background: rgba(0, 0, 0, 0.8); border: 1px solid var(--line);
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; text-align: center;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 10;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ================= Player selection ================= -->
+<div id="select" class="screen show">
+  <h1>Phone Gamepad</h1>
+  <p class="sub">Choose which player this phone controls</p>
+  <div class="cards">
+    <div class="card" id="card1">
+      <div class="status"><span class="dot"></span><span class="stxt">Free</span></div>
+      <button class="join" data-join="1">Join as Player 1</button>
+      <button class="override" data-override="1">Override / reset Player 1</button>
+    </div>
+    <div class="card" id="card2">
+      <div class="status"><span class="dot"></span><span class="stxt">Free</span></div>
+      <button class="join" data-join="2">Join as Player 2</button>
+      <button class="override" data-override="2">Override / reset Player 2</button>
+    </div>
+  </div>
+  <p id="msg"></p>
+  <p id="conn">Connecting to the PC…</p>
+</div>
+
+<!-- ================= Controller ================= -->
+<div id="pad" class="screen" data-p="1">
+  <div id="rotate"><div><b>&#8635;</b>Rotate your phone to landscape</div></div>
+
+  <div class="shoulders left">
+    <div class="sh" data-btn="lt">LT</div>
+    <div class="sh" data-btn="lb">LB</div>
+  </div>
+  <div class="shoulders right">
+    <div class="sh" data-btn="rb">RB</div>
+    <div class="sh" data-btn="rt">RT</div>
+  </div>
+
+  <div id="center">
+    <div id="badge">Player 1</div>
+    <div class="row">
+      <div class="mini" data-btn="back">Select</div>
+      <div class="mini" data-btn="start">Start</div>
+    </div>
+    <div class="row"><div class="mini" data-act="combo">Combo: Off</div></div>
+    <div class="row"><div class="mini small" data-act="fs">Fullscreen</div></div>
+    <div class="row"><div class="mini small" data-act="vib">Vibration: On</div></div>
+    <div class="row"><div class="mini small" data-act="leave">Leave</div></div>
+    <div id="ping">connecting…</div>
+  </div>
+
+  <div id="dpad">
+    <div class="disc"></div>
+    <div class="hub"></div>
+    <div class="arm" data-dir="up"></div>
+    <div class="arm" data-dir="down"></div>
+    <div class="arm" data-dir="left"></div>
+    <div class="arm" data-dir="right"></div>
+    <div id="knob"></div>
+  </div>
+
+  <div id="faces">
+    <div class="face" data-btn="y">Y</div>
+    <div class="face" data-btn="x">X</div>
+    <div class="face" data-btn="b">B</div>
+    <div class="face" data-btn="a">A</div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  /* Button bitmask - must match server.py */
+  const BIT = {
+    up: 1, down: 2, left: 4, right: 8,
+    a: 16, b: 32, x: 64, y: 128,
+    lb: 256, rb: 512, lt: 1024, rt: 2048,
+    back: 4096, start: 8192
+  };
+  const U = BIT.up, D = BIT.down, L = BIT.left, R = BIT.right;
+
+  const FACE_HIT = 1.12;     /* face-button hit radius vs. drawn radius (thumb sliding / X+Y gap) */
+  const RECT_PAD = 3;        /* px of extra hit area around rectangular buttons */
+  const DEADZONE = 0.18;     /* D-pad dead zone as a fraction of the radius */
+
+  /* ---------------- identity (lets a phone re-claim its own slot) -------- */
+  let cid = 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try {
+    const saved = localStorage.getItem('gp_cid');
+    if (saved) cid = saved; else localStorage.setItem('gp_cid', cid);
+  } catch (e) {}
+
+  /* ---------------- state ------------------------------------------------ */
+  let ws = null, reconnecting = false;
+  let wantPlayer = 0, inPad = false;
+  let slots = { p1: false, p2: false };
+  let curMask = 0, sentMask = -1;
+  let comboOn = false;                 /* when true, LB is held down permanently */
+  const touches = new Map();           /* touch id -> {kind, mask, el, act} */
+
+  /* vibration: tap haptics + game rumble */
+  const canVibrate = typeof navigator.vibrate === 'function';
+  let vibOn = true;
+  try { vibOn = localStorage.getItem('gp_vib') !== '0'; } catch (e) {}
+  let rumbleLevel = 0, rumbleTimer = null;
+
+  /* ---------------- element lookup --------------------------------------- */
+  const els = {};
+  document.querySelectorAll('#pad [data-btn]').forEach(e => { els[e.dataset.btn] = e; });
+  document.querySelectorAll('#pad [data-dir]').forEach(e => { els[e.dataset.dir] = e; });
+  const knob = $('knob');
+
+  /* ====================================================================== */
+  /* Networking                                                              */
+  /* ====================================================================== */
+  function sendRaw(obj) {
+    if (ws && ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; }
+    return false;
+  }
+
+  function sendState(force) {
+    if (!force && curMask === sentMask) return;
+    if (sendRaw({ t: 's', m: curMask })) sentMask = curMask;
+  }
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(proto + '://' + location.host + '/ws');
+
+    ws.onopen = () => {
+      reconnecting = false;
+      setConn(true);
+      sentMask = -1;
+      if (wantPlayer && inPad) sendRaw({ t: 'join', player: wantPlayer, force: false, cid });
+    };
+
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      switch (m.t) {
+        case 'slots':
+          slots = m; renderSlots(); break;
+        case 'joined':
+          showPad(m.player); break;
+        case 'denied':
+          wantPlayer = 0;
+          showSelect('Player ' + m.player + ' is in use. Tap "Override" to take it over.');
+          break;
+        case 'kicked':
+          wantPlayer = 0;
+          showSelect('Another phone took over your player slot.');
+          break;
+        case 'r':
+          setRumble(m.l, m.s); break;
+        case 'pong': {
+          const ms = Math.round(performance.now() - m.ts);
+          const p = $('ping');
+          p.textContent = ms + ' ms';
+          p.classList.toggle('bad', ms > 60);
+          break;
+        }
+      }
+    };
+
+    ws.onclose = () => {
+      setConn(false);
+      stopRumble();
+      ws = null;
+      if (reconnecting) return;
+      reconnecting = true;
+      setTimeout(() => { reconnecting = false; connect(); }, 600);
+    };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+
+  function setConn(ok) {
+    $('conn').textContent = ok ? 'Connected to the PC' : 'Connecting to the PC…';
+    const p = $('ping');
+    if (!ok) { p.textContent = 'reconnecting…'; p.classList.add('bad'); }
+  }
+
+  setInterval(() => sendRaw({ t: 'p', ts: performance.now() }), 1000);   /* heartbeat */
+
+  /* ====================================================================== */
+  /* Screens                                                                 */
+  /* ====================================================================== */
+  function setMsg(t) { $('msg').textContent = t || ''; }
+
+  function renderSlots() {
+    [1, 2].forEach(n => {
+      const taken = !!slots['p' + n];
+      const c = $('card' + n);
+      c.classList.toggle('taken', taken);
+      c.querySelector('.stxt').textContent = taken ? 'In use' : 'Free';
+    });
+  }
+
+  function join(n, force) {
+    if (!ws || ws.readyState !== 1) { setMsg('Not connected to the PC yet…'); return; }
+    setMsg('');
+    wantPlayer = n;
+    sendRaw({ t: 'join', player: n, force: !!force, cid });
+  }
+
+  document.querySelectorAll('[data-join]').forEach(b =>
+    b.addEventListener('click', () => join(+b.dataset.join, false)));
+  document.querySelectorAll('[data-override]').forEach(b =>
+    b.addEventListener('click', () => join(+b.dataset.override, true)));
+
+  function resetInput() {
+    touches.clear();
+    comboOn = false;
+    updateComboLabel();
+    curMask = 0;
+    paint(0);
+    moveKnob(null);
+  }
+
+  function showSelect(message) {
+    inPad = false;
+    stopRumble();
+    resetInput();
+    sentMask = -1;
+    releaseWake();
+    $('pad').classList.remove('show');
+    $('select').classList.add('show');
+    setMsg(message || '');
+  }
+
+  function showPad(n) {
+    inPad = true;
+    wantPlayer = n;
+    const p = $('pad');
+    p.dataset.p = n;
+    $('badge').textContent = 'Player ' + n;
+    $('select').classList.remove('show');
+    p.classList.add('show');
+    acquireWake();
+    layout();
+    sentMask = -1;
+    sendState(true);
+  }
+
+  /* ====================================================================== */
+  /* Layout cache (hit areas)                                                */
+  /* ====================================================================== */
+  let targets = [];
+  let dpad = { cx: 0, cy: 0, r: 1 };
+
+  function layout() {
+    document.documentElement.style.setProperty('--u', (window.innerHeight / 100) + 'px');
+    if (!inPad) return;
+    targets = [];
+    document.querySelectorAll('#pad [data-btn]').forEach(el => {
+      const r = el.getBoundingClientRect();
+      const name = el.dataset.btn;
+      if (el.classList.contains('face')) {
+        targets.push({ name, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: (r.width / 2) * FACE_HIT });
+      } else {
+        targets.push({ name, l: r.left - RECT_PAD, t: r.top - RECT_PAD, rt: r.right + RECT_PAD, b: r.bottom + RECT_PAD });
+      }
+    });
+    const d = $('dpad').getBoundingClientRect();
+    dpad = { cx: d.left + d.width / 2, cy: d.top + d.height / 2, r: d.width / 2 };
+  }
+
+  let resizeTimer;
+  function onResize() { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+  layout();
+
+  /* ====================================================================== */
+  /* Input maths                                                             */
+  /* ====================================================================== */
+  function hitMask(x, y) {
+    let m = 0;
+    for (const t of targets) {
+      if (t.rad !== undefined) {
+        const dx = x - t.cx, dy = y - t.cy;
+        if (dx * dx + dy * dy <= t.rad * t.rad) m |= BIT[t.name];
+      } else if (x >= t.l && x <= t.rt && y >= t.t && y <= t.b) {
+        m |= BIT[t.name];
+      }
+    }
+    return m;
+  }
+
+  /* 8 sectors: cardinals are 50 deg wide, diagonals 40 deg wide (cardinals
+     stay easy to hit, diagonals are still generous for quarter-circles). */
+  function dirFromPoint(x, y) {
+    const dx = x - dpad.cx, dy = y - dpad.cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < dpad.r * DEADZONE) return { m: 0, dx, dy };
+    let a = Math.atan2(dy, dx) * 180 / Math.PI;     /* 0 = right, 90 = down */
+    a = (a + 360) % 360;
+    let m;
+    if (a >= 335 || a < 25) m = R;
+    else if (a < 65)  m = R | D;
+    else if (a < 115) m = D;
+    else if (a < 155) m = D | L;
+    else if (a < 205) m = L;
+    else if (a < 245) m = L | U;
+    else if (a < 295) m = U;
+    else m = U | R;
+    return { m, dx, dy };
+  }
+
+  function moveKnob(d) {
+    if (!d) { knob.style.opacity = '0'; knob.style.transform = 'translate(0,0)'; return; }
+    const max = dpad.r * 0.65;
+    const dist = Math.hypot(d.dx, d.dy) || 1;
+    const k = Math.min(dist, max) / dist;
+    knob.style.opacity = '1';
+    knob.style.transform = 'translate(' + (d.dx * k) + 'px,' + (d.dy * k) + 'px)';
+  }
+
+  function paint(mask) {
+    for (const n in BIT) {
+      const el = els[n];
+      if (el) el.classList.toggle('on', !!(mask & BIT[n]));
+    }
+  }
+
+  /* Combine every finger on the screen into one bitmask, then send it. */
+  function recompute() {
+    let next = comboOn ? BIT.lb : 0;
+    for (const t of touches.values()) if (t.kind !== 'act') next |= t.mask;
+    if (next === curMask) return;
+    const newlyPressed = next & ~curMask & ~(U | D | L | R);
+    curMask = next;
+    if (newlyPressed && canVibrate && vibOn && rumbleLevel === 0) navigator.vibrate(15);
+    paint(next);
+    sendState(false);
+  }
+
+  /* ====================================================================== */
+  /* Multi-touch handling (every finger tracked by its touch identifier)     */
+  /* ====================================================================== */
+  const pad = $('pad');
+  const isPortrait = () => window.matchMedia('(orientation: portrait)').matches;
+  const hasKind = k => { for (const t of touches.values()) if (t.kind === k) return true; return false; };
+
+  function onStart(e) {
+    e.preventDefault();
+    if (!inPad || isPortrait()) return;
+    for (const t of e.changedTouches) {
+      const x = t.clientX, y = t.clientY;
+
+      const el = document.elementFromPoint(x, y);
+      const actEl = el && el.closest ? el.closest('[data-act]') : null;
+      if (actEl) {
+        actEl.classList.add('on');
+        touches.set(t.identifier, { kind: 'act', mask: 0, el: actEl, act: actEl.dataset.act });
+        continue;
+      }
+
+      const dist = Math.hypot(x - dpad.cx, y - dpad.cy);
+      if (dist <= dpad.r * 1.15 && !hasKind('dpad')) {
+        const d = dirFromPoint(x, y);
+        touches.set(t.identifier, { kind: 'dpad', mask: d.m });
+        moveKnob(d);
+        continue;
+      }
+
+      touches.set(t.identifier, { kind: 'btn', mask: hitMask(x, y) });
+    }
+    recompute();
+  }
+
+  /* Touch-move events can fire 120-240x/sec per finger. Work out the masks
+     immediately, but redraw + send only once per frame so the phone's main
+     thread stays free (keeps ping steady when many fingers are down). */
+  let moveQueued = false, knobPending = null;
+
+  function flushMove() {
+    moveQueued = false;
+    if (knobPending) { if (hasKind('dpad')) moveKnob(knobPending); knobPending = null; }
+    recompute();
+  }
+
+  function onMove(e) {
+    e.preventDefault();
+    if (!inPad) return;
+    for (const t of e.changedTouches) {
+      const s = touches.get(t.identifier);
+      if (!s) continue;
+      if (s.kind === 'dpad') {
+        const d = dirFromPoint(t.clientX, t.clientY);
+        s.mask = d.m;
+        knobPending = d;
+      } else if (s.kind === 'btn') {
+        s.mask = hitMask(t.clientX, t.clientY);     /* sliding between buttons works */
+      }
+    }
+    if (!moveQueued) { moveQueued = true; requestAnimationFrame(flushMove); }
+  }
+
+  function onEnd(e) {
+    e.preventDefault();
+    kickWake();
+    for (const t of e.changedTouches) {
+      const s = touches.get(t.identifier);
+      if (!s) continue;
+      touches.delete(t.identifier);
+      if (s.kind === 'dpad') moveKnob(null);
+      if (s.kind === 'act') {
+        s.el.classList.remove('on');
+        if (e.type === 'touchend') runAction(s.act);   /* touchend = valid user gesture for fullscreen */
+      }
+    }
+    recompute();
+  }
+
+  const opt = { passive: false };
+  pad.addEventListener('touchstart', onStart, opt);
+  pad.addEventListener('touchmove', onMove, opt);
+  pad.addEventListener('touchend', onEnd, opt);
+  pad.addEventListener('touchcancel', onEnd, opt);
+
+  /* Safety: never leave a button stuck if the page loses focus. */
+  function releaseAll() {
+    document.querySelectorAll('[data-act].on').forEach(e => e.classList.remove('on'));
+    comboOn = false;
+    updateComboLabel();
+    touches.clear();
+    moveKnob(null);
+    recompute();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); stopRumble(); } });
+  window.addEventListener('blur', releaseAll);
+  window.addEventListener('pagehide', releaseAll);
+
+  /* Block zoom / scroll / selection / context menu everywhere. */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n =>
+    document.addEventListener(n, e => e.preventDefault()));
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
+  document.addEventListener('touchmove', e => { if (inPad) e.preventDefault(); }, opt);
+
+  /* ====================================================================== */
+  /* Center actions                                                          */
+  /* ====================================================================== */
+  let toastTimer;
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  function toggleFullscreen() {
+    const d = document, el = d.documentElement;
+    const active = d.fullscreenElement || d.webkitFullscreenElement;
+    if (active) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) {
+      toast('Fullscreen is not supported here. On iPhone: Share > Add to Home Screen.');
+      return;
+    }
+    Promise.resolve(req.call(el))
+      .then(() => {
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      })
+      .catch(() => toast('Fullscreen was blocked by the browser.'));
+  }
+
+  let leaveArmed = false, leaveTimer;
+  function leaveAction() {
+    const btn = document.querySelector('[data-act="leave"]');
+    if (!leaveArmed) {
+      leaveArmed = true;
+      btn.textContent = 'Tap again to leave';
+      leaveTimer = setTimeout(() => { leaveArmed = false; btn.textContent = 'Leave'; }, 1800);
+      return;
+    }
+    clearTimeout(leaveTimer);
+    leaveArmed = false;
+    btn.textContent = 'Leave';
+    sendRaw({ t: 'leave' });
+    wantPlayer = 0;
+    showSelect('');
+  }
+
+  function runAction(name) {
+    if (name === 'fs') toggleFullscreen();
+    else if (name === 'leave') leaveAction();
+    else if (name === 'vib') toggleVibration();
+    else if (name === 'combo') toggleCombo();
+  }
+
+  /* ====================================================================== */
+  /* Combo mode: keeps LB held so combo moves (Tekken 7) always register     */
+  /* ====================================================================== */
+  function updateComboLabel() {
+    const b = document.querySelector('[data-act="combo"]');
+    if (!b) return;
+    b.textContent = 'Combo: ' + (comboOn ? 'On' : 'Off');
+    b.classList.toggle('active', comboOn);
+  }
+
+  function toggleCombo() {
+    comboOn = !comboOn;
+    updateComboLabel();
+    recompute();                       /* sends LB down / up to the PC */
+  }
+
+  /* ====================================================================== */
+  /* Wake lock: keep the phone screen on while the controller is open        */
+  /* ====================================================================== */
+  /* navigator.wakeLock only works on HTTPS / localhost. On plain
+     http://192.168.x.x it does not exist, so we fall back to a tiny hidden
+     looping video (the "NoSleep" trick), which also keeps the screen awake. */
+  let wakeLock = null, wakeVideo = null, wantAwake = false;
+
+  function startWakeVideo() {
+    try {
+      if (!wakeVideo) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 16;
+        const g = c.getContext('2d');
+        let n = 0;
+        setInterval(() => { g.fillStyle = (n++ & 1) ? '#000' : '#010101'; g.fillRect(0, 0, 16, 16); }, 500);
+        const v = document.createElement('video');
+        v.setAttribute('playsinline', '');
+        v.muted = true; v.loop = true;
+        v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none;';
+        v.srcObject = c.captureStream(2);
+        document.body.appendChild(v);
+        wakeVideo = v;
+      }
+      const p = wakeVideo.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+
+  async function acquireWake() {
+    wantAwake = true;
+    if ('wakeLock' in navigator) {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+        return;
+      } catch (e) {}
+    }
+    startWakeVideo();
+  }
+
+  function releaseWake() {
+    wantAwake = false;
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+    if (wakeVideo) wakeVideo.pause();
+  }
+
+  /* re-check on every touch release (a valid user gesture, so video.play() is allowed) */
+  function kickWake() {
+    if (!wantAwake || wakeLock) return;
+    if (!wakeVideo || wakeVideo.paused) acquireWake();
+  }
+
+  /* the browser drops the wake lock when the page is hidden - take it back */
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && wantAwake) acquireWake();
+  });
+
+  /* ====================================================================== */
+  /* Game rumble -> phone vibration                                          */
+  /* ====================================================================== */
+  /* Phones can only vibrate on/off (no real strength control), so strength
+     is imitated with a fast on/off pattern: weak rumble = short pulses. */
+  function rumblePattern(level) {                 /* level 0..1 */
+    if (level >= 0.85) return [1000];
+    const period = 50;
+    const on = Math.max(10, Math.round(period * level));
+    const p = [];
+    for (let i = 0; i < 20; i++) p.push(on, period - on);   /* ~1 second */
+    return p;
+  }
+
+  function applyRumble() {
+    if (!canVibrate) return;
+    if (!vibOn || rumbleLevel <= 0) { navigator.vibrate(0); return; }
+    navigator.vibrate(rumblePattern(rumbleLevel));
+  }
+
+  function setRumble(large, small) {
+    rumbleLevel = Math.max(+large || 0, +small || 0) / 255;
+    clearInterval(rumbleTimer);
+    rumbleTimer = null;
+    applyRumble();
+    /* keep re-issuing until the game sends "0" (the server only sends changes) */
+    if (rumbleLevel > 0 && vibOn && canVibrate) rumbleTimer = setInterval(applyRumble, 900);
+  }
+
+  function stopRumble() {
+    rumbleLevel = 0;
+    clearInterval(rumbleTimer);
+    rumbleTimer = null;
+    if (canVibrate) navigator.vibrate(0);
+  }
+
+  function updateVibLabel() {
+    const b = document.querySelector('[data-act="vib"]');
+    b.textContent = canVibrate ? 'Vibration: ' + (vibOn ? 'On' : 'Off') : 'Vibration: N/A';
+  }
+
+  function toggleVibration() {
+    if (!canVibrate) { toast('This browser cannot vibrate (iPhone Safari does not support it).'); return; }
+    vibOn = !vibOn;
+    try { localStorage.setItem('gp_vib', vibOn ? '1' : '0'); } catch (e) {}
+    if (!vibOn) stopRumble();
+    updateVibLabel();
+  }
+
+  /* ---------------- go ---------------- */
+  updateVibLabel();
+  connect();
+})();
+</script>
+</body>
+</html>
