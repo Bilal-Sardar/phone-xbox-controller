@@ -1,0 +1,70 @@
+{
+  "game": "GTA V (PC)",
+  "note": "Story Mode only. Cheats do not work during missions, and using one turns off auto-save.",
+  "categories": [
+    {
+      "name": "Player",
+      "icon": "🧍",
+      "cheats": [
+        { "code": "TURTLE",    "name": "Max health & armor",   "icon": "❤️" },
+        { "code": "PAINKILLER","name": "Invincibility",        "icon": "🛡️" },
+        { "code": "POWERUP",   "name": "Recharge ability",     "icon": "⚡" },
+        { "code": "CATCHME",   "name": "Fast run",             "icon": "🏃" },
+        { "code": "GOTGILLS",  "name": "Fast swim",            "icon": "🏊" },
+        { "code": "HOPTOIT",   "name": "Super jump",           "icon": "🦘" },
+        { "code": "SKYDIVE",   "name": "Parachute",            "icon": "🪂" }
+      ]
+    },
+    {
+      "name": "Wanted",
+      "icon": "🚓",
+      "cheats": [
+        { "code": "LAWYERUP",  "name": "Lower wanted level",   "icon": "⬇️" },
+        { "code": "FUGITIVE",  "name": "Raise wanted level",   "icon": "⬆️" }
+      ]
+    },
+    {
+      "name": "Weapons",
+      "icon": "🔫",
+      "cheats": [
+        { "code": "TOOLUP",    "name": "All weapons & ammo",   "icon": "🔫" },
+        { "code": "HIGHEX",    "name": "Explosive bullets",    "icon": "💥" },
+        { "code": "HOTHANDS",  "name": "Explosive melee",      "icon": "👊" },
+        { "code": "INCENDIARY","name": "Flaming bullets",      "icon": "🔥" }
+      ]
+    },
+    {
+      "name": "Vehicles",
+      "icon": "🚗",
+      "cheats": [
+        { "code": "BANDIT",    "name": "BMX",                  "icon": "🚲" },
+        { "code": "OFFROAD",   "name": "Sanchez (dirt bike)",  "icon": "🏍️" },
+        { "code": "ROCKET",    "name": "PCJ-600 (bike)",       "icon": "🏍️" },
+        { "code": "HOLEIN1",   "name": "Caddy (golf cart)",    "icon": "⛳" },
+        { "code": "RAPIDGT",   "name": "Rapid GT",             "icon": "🏎️" },
+        { "code": "COMET",     "name": "Comet",                "icon": "🏎️" },
+        { "code": "VINEWOOD",  "name": "Stretch limo",         "icon": "🚘" },
+        { "code": "TRASHED",   "name": "Trashmaster",          "icon": "🚛" },
+        { "code": "DEATHCAR",  "name": "Duke O'Death",         "icon": "💀" },
+        { "code": "BUZZOFF",   "name": "Buzzard (helicopter)", "icon": "🚁" },
+        { "code": "BARNSTORM", "name": "Stunt plane",          "icon": "🛩️" },
+        { "code": "FLYSPRAY",  "name": "Duster (plane)",       "icon": "✈️" },
+        { "code": "EXTINCT",   "name": "Dodo (seaplane)",      "icon": "🦤" },
+        { "code": "BUBBLES",   "name": "Kraken (submarine)",   "icon": "🫧" }
+      ]
+    },
+    {
+      "name": "World & Fun",
+      "icon": "🌍",
+      "cheats": [
+        { "code": "MAKEITRAIN","name": "Change weather",       "icon": "🌧️" },
+        { "code": "SLOWMO",    "name": "Slow motion",          "icon": "🐌" },
+        { "code": "DEADEYE",   "name": "Slow-mo aiming",       "icon": "🎯" },
+        { "code": "FLOATER",   "name": "Moon gravity",         "icon": "🌙" },
+        { "code": "SNOWDAY",   "name": "Slippery cars",        "icon": "❄️" },
+        { "code": "LIQUOR",    "name": "Drunk mode",           "icon": "🍺" },
+        { "code": "SKYFALL",   "name": "Skyfall",              "icon": "☁️" }
+      ]
+    }
+  ]
+}

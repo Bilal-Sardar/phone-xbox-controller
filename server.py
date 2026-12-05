@@ -15,6 +15,8 @@ Run:  python server.py
 
 import asyncio
 import json
+import math
+import re
 import shutil
 import socket
 import subprocess
@@ -24,7 +26,9 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+
+import pc_keys   # keyboard typing for the GTA 5 cheat buttons (Windows only)
 
 try:
     import vgamepad as vg
@@ -43,6 +47,8 @@ IDLE_TIMEOUT = 4.0        # seconds of silence before a phone is treated as gone
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "templates" / "index.html"
+GTA5_FILE = BASE_DIR / "templates" / "gta5.html"
+CHEATS_FILE = BASE_DIR / "cheats.json"
 
 # --------------------------------------------------------------------------- #
 # Button bitmask shared with the frontend (keep in sync with index.html)
@@ -51,7 +57,8 @@ UP, DOWN, LEFT, RIGHT = 1 << 0, 1 << 1, 1 << 2, 1 << 3
 A, B, X, Y = 1 << 4, 1 << 5, 1 << 6, 1 << 7
 LB, RB, LT, RT = 1 << 8, 1 << 9, 1 << 10, 1 << 11
 BACK, START = 1 << 12, 1 << 13
-ALL_BITS = (1 << 14) - 1
+L3, R3 = 1 << 14, 1 << 15          # stick clicks (used by the GTA 5 layout)
+ALL_BITS = (1 << 16) - 1
 
 _X = vg.XUSB_BUTTON
 # (bit, XUSB button flag) - LT/RT are analog triggers, handled separately.
@@ -68,7 +75,17 @@ BIT_TO_XUSB = [
     (RB, int(_X.XUSB_GAMEPAD_RIGHT_SHOULDER)),
     (BACK, int(_X.XUSB_GAMEPAD_BACK)),
     (START, int(_X.XUSB_GAMEPAD_START)),
+    (L3, int(_X.XUSB_GAMEPAD_LEFT_THUMB)),
+    (R3, int(_X.XUSB_GAMEPAD_RIGHT_THUMB)),
 ]
+
+
+def stick_value(v) -> int:
+    """-1.0 .. 1.0 (from the phone) -> XInput int16, safely clamped."""
+    v = float(v)
+    if not math.isfinite(v):
+        return 0
+    return max(-32767, min(32767, int(round(v * 32767))))
 
 
 # --------------------------------------------------------------------------- #
@@ -84,6 +101,7 @@ class Slot:
         self.ws: WebSocket | None = None
         self.cid: str | None = None
         self.mask = 0
+        self.sticks = (0, 0, 0, 0)       # LX, LY, RX, RY as int16
         self._last_rumble = (0, 0)
         # Game rumble -> phone vibration (callback runs on a ViGEm driver thread)
         self.pad.register_notification(callback_function=self._on_rumble)
@@ -111,9 +129,20 @@ class Slot:
         report.bRightTrigger = 255 if mask & RT else 0
         self.pad.update()
 
+    def apply_sticks(self, lx, ly, rx, ry):
+        """Analog sticks, each -1.0 .. 1.0 (Y: +1 = up)."""
+        vals = (stick_value(lx), stick_value(ly), stick_value(rx), stick_value(ry))
+        if vals == self.sticks:
+            return
+        self.sticks = vals
+        report = self.pad.report
+        report.sThumbLX, report.sThumbLY, report.sThumbRX, report.sThumbRY = vals
+        self.pad.update()
+
     def release(self):
         """Release every button / trigger / stick."""
         self.mask = 0
+        self.sticks = (0, 0, 0, 0)
         self._last_rumble = (0, 0)
         self.pad.reset()
         self.pad.update()
@@ -165,6 +194,59 @@ def slots_payload() -> dict:
 async def broadcast_slots():
     payload = slots_payload()
     await asyncio.gather(*(safe_send(c, payload) for c in list(CLIENTS)))
+
+
+_CODE_RE = re.compile(r"^[A-Za-z0-9]{1,32}$")
+
+
+def load_cheats() -> dict:
+    """Read cheats.json fresh each time (edit it while the server runs).
+    Entries with a bad code are dropped, so only plain letters/digits can ever
+    reach the keyboard."""
+    try:
+        data = json.loads(CHEATS_FILE.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[cheats] could not read cheats.json: {exc}")
+        return {"categories": [], "note": "", "keyboard": pc_keys.AVAILABLE}
+    cats = []
+    for cat in data.get("categories", []):
+        good = [c for c in cat.get("cheats", [])
+                if isinstance(c.get("code"), str) and _CODE_RE.match(c["code"])
+                and all(ch in pc_keys.CHAR_KEYS for ch in c["code"].lower())]
+        if good:
+            cats.append({**cat, "cheats": good})
+    data["categories"] = cats
+    data["keyboard"] = pc_keys.AVAILABLE
+    return data
+
+
+def allowed_cheat_codes() -> set[str]:
+    return {c["code"].upper() for cat in load_cheats()["categories"] for c in cat["cheats"]}
+
+
+TYPING_LOCK: asyncio.Lock | None = None
+
+
+async def run_typing(ws: WebSocket, kind: str, value: str):
+    """Type a cheat / press a key on the PC without blocking the pad input."""
+    global TYPING_LOCK
+    if TYPING_LOCK is None:
+        TYPING_LOCK = asyncio.Lock()
+    reply = {"t": "typed", "kind": kind, "v": value}
+    if TYPING_LOCK.locked():
+        await safe_send(ws, {**reply, "ok": False, "msg": "Busy, wait a second"})
+        return
+    async with TYPING_LOCK:
+        try:
+            if kind == "cheat":
+                await asyncio.to_thread(pc_keys.type_cheat, value)
+                print(f"[cheat] typed {value}")
+            else:
+                await asyncio.to_thread(pc_keys.press_named, value)
+            await safe_send(ws, {**reply, "ok": True})
+        except Exception as exc:
+            print(f"[keyboard] {exc}")
+            await safe_send(ws, {**reply, "ok": False, "msg": str(exc)})
 
 
 def get_local_ip() -> str:
@@ -288,6 +370,16 @@ async def index():
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
+@app.get("/gta5")
+async def gta5():
+    return HTMLResponse(GTA5_FILE.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/cheats.json")
+async def cheats_json():
+    return JSONResponse(load_cheats(), headers={"Cache-Control": "no-store"})
+
+
 @app.get("/favicon.ico")
 async def favicon():
     return Response(status_code=204)
@@ -299,6 +391,9 @@ async def favicon():
 #   phone -> server
 #     {"t":"join","player":1|2,"force":bool,"cid":"..."}
 #     {"t":"s","m":<bitmask>}           full button state (sent on every change)
+#     {"t":"a","lx":..,"ly":..,"rx":..,"ry":..}   analog sticks, -1..1 (GTA 5)
+#     {"t":"cheat","v":"TURTLE"}        type a cheat from cheats.json (GTA 5)
+#     {"t":"key","v":"enter"}           tap a named key (GTA 5 "Keys" tab)
 #     {"t":"p","ts":<number>}           heartbeat / latency probe
 #     {"t":"leave"}
 #   server -> phone
@@ -337,6 +432,27 @@ async def ws_endpoint(ws: WebSocket):
                         me.apply(int(msg.get("m", 0)))
                     except (TypeError, ValueError):
                         pass
+
+            elif kind == "a":
+                if me is not None and me.ws is ws:
+                    try:
+                        me.apply_sticks(msg.get("lx", 0), msg.get("ly", 0),
+                                        msg.get("rx", 0), msg.get("ry", 0))
+                    except (TypeError, ValueError):
+                        pass
+
+            elif kind in ("cheat", "key"):
+                # Only a joined phone may type, and only whitelisted things:
+                # codes from cheats.json, or one of the named keys.
+                if me is None or me.ws is not ws:
+                    continue
+                v = str(msg.get("v", ""))
+                if kind == "cheat" and v.upper() in allowed_cheat_codes():
+                    asyncio.create_task(run_typing(ws, "cheat", v.upper()))
+                elif kind == "key" and v in pc_keys.NAMED_KEYS:
+                    asyncio.create_task(run_typing(ws, "key", v))
+                else:
+                    await safe_send(ws, {"t": "typed", "kind": kind, "v": v, "ok": False, "msg": "Not allowed"})
 
             elif kind == "p":
                 await safe_send(ws, {"t": "pong", "ts": msg.get("ts")})
@@ -416,6 +532,9 @@ def main():
     print("  Open this on BOTH phones (same Wi-Fi as this PC), or just scan the QR:\n")
     print(f"      http://{ip}:{PORT}\n")
     print_qr(f"http://{ip}:{PORT}")
+    print(f"  GTA 5 layout (analog sticks + cheat codes):  http://{ip}:{PORT}/gta5\n")
+    if not pc_keys.AVAILABLE:
+        print("  [note] cheat typing needs Windows - cheat buttons will not work here.\n")
     if others:
         print("  If that doesn't load, try one of these instead:")
         for o in others:

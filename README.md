@@ -45,6 +45,25 @@ Each phone picks **Player 1** or **Player 2**. Windows will show them as Xbox 36
 
 Press `Ctrl+C` in the console to stop the server.
 
+## GTA 5 layout (whole game from the phone, no mouse or keyboard)
+
+Open `http://<pc-ip>:5000/gta5` on the phone (the console prints this link too), or tap **Switch to GTA 5 layout** on the player screen. The Tekken layout stays at `/`.
+
+- **Move stick:** touch any empty spot on the left half and drag. The stick appears under your finger.
+- **Look stick:** touch any empty spot on the right half and drag. Both sticks work at the same time.
+- **Buttons:** LT, LB, RB, RT, A, B, X, Y, D-pad, Select, Start, L3 and R3 (stick clicks).
+- **Cheats button:** opens a panel with every GTA V PC cheat as a button. Tap one and the PC opens the cheat box (`~`), types the code and presses Enter. Cheats are grouped into Player, Wanted, Weapons, Vehicles and World & Fun.
+- **Keys tab:** Enter, Esc, Space, Tab, Backspace, arrows and `~`, for the rare screen that needs a real key.
+- **Settings tab:** fullscreen, vibration, look speed, leave.
+
+Notes:
+
+- Cheat typing needs Windows. GTA V must be the active window on the PC, so don't click elsewhere on the PC while playing. The `~` key assumes a US keyboard layout.
+- Cheats work in Story Mode free roam only. They do not work during missions, and using one turns off auto-save. Do not use them in GTA Online.
+- If a cheat sometimes loses a letter, raise `KEY_HOLD` and `KEY_GAP` at the top of `pc_keys.py`.
+- To add or remove cheats, edit `cheats.json` (no restart needed). Only plain letters and digits are accepted. The phone can only trigger codes listed in that file.
+- If you run the game as Administrator, run `python server.py` as Administrator too, otherwise Windows blocks the typed keys.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -59,8 +78,11 @@ Press `Ctrl+C` in the console to stop the server.
 ```
 phone-gamepad/
 ├── server.py          # FastAPI + WebSocket server, virtual gamepad logic
+├── pc_keys.py         # Keyboard typing for GTA 5 cheats (Windows, ctypes)
+├── cheats.json        # GTA 5 cheat list shown on the phone (editable)
 ├── templates/
-│   └── index.html     # Phone controller UI
+│   ├── index.html     # Phone controller UI (Tekken layout)
+│   └── gta5.html      # Phone controller UI (GTA 5 layout: sticks + cheats)
 ├── requirements.txt   # Python packages
 ├── setup.ps1          # One-time setup (downloads adb and ViGEmBus)
 ├── .gitignore
