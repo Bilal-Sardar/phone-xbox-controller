@@ -225,28 +225,52 @@ def allowed_cheat_codes() -> set[str]:
 
 
 TYPING_LOCK: asyncio.Lock | None = None
+TYPING_PENDING = 0
+MAX_PENDING = 30
 
 
-async def run_typing(ws: WebSocket, kind: str, value: str):
-    """Type a cheat / press a key on the PC without blocking the pad input."""
-    global TYPING_LOCK
+async def run_typing(ws: WebSocket, kind: str, value: str, mods=()):
+    """Type a cheat / press a key on the PC without blocking the pad input.
+    Requests queue up in order, so fast typing on the phone keeps every letter."""
+    global TYPING_LOCK, TYPING_PENDING
     if TYPING_LOCK is None:
         TYPING_LOCK = asyncio.Lock()
     reply = {"t": "typed", "kind": kind, "v": value}
-    if TYPING_LOCK.locked():
-        await safe_send(ws, {**reply, "ok": False, "msg": "Busy, wait a second"})
+    if TYPING_PENDING >= MAX_PENDING:
+        await safe_send(ws, {**reply, "ok": False, "msg": "Too many keys queued, slow down"})
         return
-    async with TYPING_LOCK:
-        try:
-            if kind == "cheat":
-                await asyncio.to_thread(pc_keys.type_cheat, value)
-                print(f"[cheat] typed {value}")
-            else:
-                await asyncio.to_thread(pc_keys.press_named, value)
-            await safe_send(ws, {**reply, "ok": True})
-        except Exception as exc:
-            print(f"[keyboard] {exc}")
-            await safe_send(ws, {**reply, "ok": False, "msg": str(exc)})
+    TYPING_PENDING += 1
+    try:
+        async with TYPING_LOCK:
+            try:
+                if kind == "cheat":
+                    await asyncio.to_thread(pc_keys.type_cheat, value)
+                    print(f"[cheat] typed {value}")
+                else:
+                    await asyncio.to_thread(pc_keys.press_key, value, tuple(mods))
+                await safe_send(ws, {**reply, "ok": True})
+            except Exception as exc:
+                print(f"[keyboard] {exc}")
+                await safe_send(ws, {**reply, "ok": False, "msg": str(exc)})
+    finally:
+        TYPING_PENDING -= 1
+
+
+async def run_click(button: str):
+    """A full mouse click (down, short pause, up)."""
+    try:
+        pc_keys.mouse_button(button, True)
+        await asyncio.sleep(0.04)
+        pc_keys.mouse_button(button, False)
+    except Exception as exc:
+        print(f"[mouse] {exc}")
+
+
+def clamp_int(v, lim: int) -> int:
+    v = float(v)
+    if not math.isfinite(v):
+        return 0
+    return max(-lim, min(lim, int(round(v))))
 
 
 def get_local_ip() -> str:
@@ -393,7 +417,9 @@ async def favicon():
 #     {"t":"s","m":<bitmask>}           full button state (sent on every change)
 #     {"t":"a","lx":..,"ly":..,"rx":..,"ry":..}   analog sticks, -1..1 (GTA 5)
 #     {"t":"cheat","v":"TURTLE"}        type a cheat from cheats.json (GTA 5)
-#     {"t":"key","v":"enter"}           tap a named key (GTA 5 "Keys" tab)
+#     {"t":"key","v":"a","mods":["shift"]}   tap a key, optional Shift/Ctrl/Alt (GTA 5 keyboard)
+#     {"t":"mm","dx":..,"dy":..}        mouse move (relative), {"t":"mc","b":"left"} click,
+#     {"t":"mb","b":"left","d":1|0}     button down/up, {"t":"mw","d":1|-1} wheel   (GTA 5 mouse mode)
 #     {"t":"p","ts":<number>}           heartbeat / latency probe
 #     {"t":"leave"}
 #   server -> phone
@@ -409,6 +435,7 @@ async def ws_endpoint(ws: WebSocket):
     await ws.accept()
     CLIENTS.add(ws)
     me: Slot | None = None
+    mouse_held: set[str] = set()     # buttons this phone holds down (released on disconnect)
     ip = ws.client.host if ws.client else "?"
     await safe_send(ws, slots_payload())
 
@@ -447,12 +474,38 @@ async def ws_endpoint(ws: WebSocket):
                 if me is None or me.ws is not ws:
                     continue
                 v = str(msg.get("v", ""))
+                mods = msg.get("mods") or []
+                mods_ok = isinstance(mods, list) and all(m in pc_keys.MODIFIERS for m in mods)
                 if kind == "cheat" and v.upper() in allowed_cheat_codes():
                     asyncio.create_task(run_typing(ws, "cheat", v.upper()))
-                elif kind == "key" and v in pc_keys.NAMED_KEYS:
-                    asyncio.create_task(run_typing(ws, "key", v))
+                elif kind == "key" and v in pc_keys.ALL_KEYS and mods_ok:
+                    asyncio.create_task(run_typing(ws, "key", v, mods))
                 else:
                     await safe_send(ws, {"t": "typed", "kind": kind, "v": v, "ok": False, "msg": "Not allowed"})
+
+            elif kind in ("mm", "mc", "mb", "mw"):
+                # Mouse (phone used as a touchpad). Only a joined phone, only
+                # clamped numbers and the three known buttons.
+                if me is None or me.ws is not ws:
+                    continue
+                try:
+                    b = msg.get("b", "left")
+                    if kind == "mm":
+                        pc_keys.mouse_move(clamp_int(msg.get("dx", 0), 400), clamp_int(msg.get("dy", 0), 400))
+                    elif b not in pc_keys.MOUSE_BUTTONS and kind in ("mc", "mb"):
+                        continue
+                    elif kind == "mc":
+                        asyncio.create_task(run_click(b))
+                    elif kind == "mb":
+                        down = bool(msg.get("d"))
+                        pc_keys.mouse_button(b, down)
+                        (mouse_held.add if down else mouse_held.discard)(b)
+                    else:   # mw
+                        pc_keys.mouse_wheel(clamp_int(msg.get("d", 0), 5))
+                except (TypeError, ValueError):
+                    pass
+                except Exception as exc:
+                    print(f"[mouse] {exc}")
 
             elif kind == "p":
                 await safe_send(ws, {"t": "pong", "ts": msg.get("ts")})
@@ -498,6 +551,11 @@ async def ws_endpoint(ws: WebSocket):
         print(f"[error] {ip}: {exc}")
     finally:
         CLIENTS.discard(ws)
+        for b in list(mouse_held):          # never leave a mouse button stuck down
+            try:
+                pc_keys.mouse_button(b, False)
+            except Exception:
+                pass
         if me is not None and me.ws is ws:
             me.free()  # releases every button on the virtual pad
             print(f"[disconnect] Player {me.number} ({ip}) - pad released")
@@ -532,9 +590,9 @@ def main():
     print("  Open this on BOTH phones (same Wi-Fi as this PC), or just scan the QR:\n")
     print(f"      http://{ip}:{PORT}\n")
     print_qr(f"http://{ip}:{PORT}")
-    print(f"  GTA 5 layout (analog sticks + cheat codes):  http://{ip}:{PORT}/gta5\n")
+    print(f"  GTA 5 remote (pad + mouse + keyboard + cheats):  http://{ip}:{PORT}/gta5\n")
     if not pc_keys.AVAILABLE:
-        print("  [note] cheat typing needs Windows - cheat buttons will not work here.\n")
+        print("  [note] keyboard / mouse / cheats need Windows - they will not work here.\n")
     if others:
         print("  If that doesn't load, try one of these instead:")
         for o in others:

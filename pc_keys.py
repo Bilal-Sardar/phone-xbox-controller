@@ -40,19 +40,49 @@ _DIGITS = {"1": 0x02, "2": 0x03, "3": 0x04, "4": 0x05, "5": 0x06,
 
 CHAR_KEYS = {ch: (sc, False) for ch, sc in {**_LETTERS, **_DIGITS}.items()}
 
-# Named keys the phone is allowed to press (Keys tab in the GTA 5 layout).
+# Every non-letter key the phone is allowed to press (on-screen keyboard).
 NAMED_KEYS = {
     "enter":     (0x1C, False),
     "esc":       (0x01, False),
     "space":     (0x39, False),
     "tab":       (0x0F, False),
     "backspace": (0x0E, False),
+    "caps":      (0x3A, False),
     "tilde":     (0x29, False),   # ` / ~ key (opens the GTA V cheat box, US layout)
+    "grave":     (0x29, False),
+    "minus":     (0x0C, False),
+    "equals":    (0x0D, False),
+    "lbracket":  (0x1A, False),
+    "rbracket":  (0x1B, False),
+    "backslash": (0x2B, False),
+    "semicolon": (0x27, False),
+    "quote":     (0x28, False),
+    "comma":     (0x33, False),
+    "period":    (0x34, False),
+    "slash":     (0x35, False),
     "up":        (0x48, True),
     "down":      (0x50, True),
     "left":      (0x4B, True),
     "right":     (0x4D, True),
+    "home":      (0x47, True),
+    "end":       (0x4F, True),
+    "pageup":    (0x49, True),
+    "pagedown":  (0x51, True),
+    "insert":    (0x52, True),
+    "delete":    (0x53, True),
+    # modifiers on their own (also used by the `mods` list below)
+    "shift":     (0x2A, False),
+    "ctrl":      (0x1D, False),
+    "alt":       (0x38, False),
 }
+for _i, _sc in enumerate([0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44]):
+    NAMED_KEYS[f"f{_i + 1}"] = (_sc, False)
+NAMED_KEYS["f11"] = (0x57, False)
+NAMED_KEYS["f12"] = (0x58, False)
+
+# Everything the on-screen keyboard may send: letters, digits and the keys above.
+ALL_KEYS = {**CHAR_KEYS, **NAMED_KEYS}
+MODIFIERS = ("shift", "ctrl", "alt")
 
 # --------------------------------------------------------------------------- #
 # SendInput plumbing (fixed-size ctypes types, so the struct layout is exactly
@@ -118,9 +148,64 @@ def tap(key) -> None:
     time.sleep(KEY_GAP)
 
 
-def press_named(name: str) -> None:
-    """Tap one of NAMED_KEYS. Raises KeyError for anything not in the list."""
-    tap(NAMED_KEYS[name])
+def press_key(name: str, mods=()) -> None:
+    """Tap one key from ALL_KEYS, optionally with Shift / Ctrl / Alt held.
+    Raises KeyError for anything not in the list."""
+    key = ALL_KEYS[name]
+    held = [NAMED_KEYS[m] for m in MODIFIERS if m in mods]   # fixed order
+    try:
+        for m in held:
+            _send(m[0], m[1], up=False)
+            time.sleep(0.02)
+        tap(key)
+    finally:
+        for m in reversed(held):
+            _send(m[0], m[1], up=True)
+            time.sleep(0.02)
+
+
+press_named = press_key   # old name, kept so older code keeps working
+
+
+# --------------------------------------------------------------------------- #
+# Mouse
+# --------------------------------------------------------------------------- #
+_MOUSE_FLAGS = {  # button -> (down flag, up flag)
+    "left":   (0x0002, 0x0004),
+    "right":  (0x0008, 0x0010),
+    "middle": (0x0020, 0x0040),
+}
+_MOUSEEVENTF_MOVE = 0x0001
+_MOUSEEVENTF_WHEEL = 0x0800
+_INPUT_MOUSE = 0
+MOUSE_BUTTONS = tuple(_MOUSE_FLAGS)
+
+
+def _send_mouse(flags: int, dx: int = 0, dy: int = 0, data: int = 0) -> None:
+    """One mouse event via SendInput. (Tests replace this function.)"""
+    if not AVAILABLE:
+        raise RuntimeError("Mouse control only works on Windows")
+    inp = _INPUT(type=_INPUT_MOUSE)
+    inp.mi = _MOUSEINPUT(dx, dy, data & 0xFFFFFFFF, flags, 0, 0)
+    sent = ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
+    if sent != 1:
+        raise OSError("SendInput was blocked (is the game running as Administrator?)")
+
+
+def mouse_move(dx: int, dy: int) -> None:
+    """Move the cursor / camera by a RELATIVE amount (pixels)."""
+    if dx or dy:
+        _send_mouse(_MOUSEEVENTF_MOVE, int(dx), int(dy))
+
+
+def mouse_button(button: str, down: bool) -> None:
+    flags = _MOUSE_FLAGS[button]
+    _send_mouse(flags[0] if down else flags[1])
+
+
+def mouse_wheel(notches: int) -> None:
+    """Scroll: +1 = wheel forward / up, -1 = back / down."""
+    _send_mouse(_MOUSEEVENTF_WHEEL, data=int(notches) * 120)
 
 
 def type_cheat(code: str) -> None:

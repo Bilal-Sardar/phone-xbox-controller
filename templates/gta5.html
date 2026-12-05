@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0c0a">
-<title>GTA V Controller</title>
+<title>GTA V Remote</title>
 <style>
   :root {
     --u: 3.6px;                      /* 1% of screen height - set by JS */
@@ -51,44 +51,6 @@
   button { font-family: inherit; border: 0; color: #fff; cursor: pointer; touch-action: manipulation; }
 
   /* ------------------------------------------------------------------ */
-  /* Player selection                                                    */
-  /* ------------------------------------------------------------------ */
-  #select {
-    flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-             max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  }
-  #select h1 { margin: 0; font-size: clamp(20px, 5vh, 32px); font-weight: 900; letter-spacing: 0.02em; }
-  #select h1 span { color: var(--accent); }
-  #select .sub { margin: 0 0 4px; color: var(--muted); font-size: clamp(13px, 2.8vh, 16px); }
-  .cards { display: flex; gap: 14px; justify-content: center; width: 100%; max-width: 720px; flex-wrap: wrap; }
-  .card {
-    flex: 1 1 240px; max-width: 340px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    padding: 12px; display: flex; flex-direction: column; gap: 8px;
-  }
-  #card1 { --c: #d99a0b; }
-  #card2 { --c: #388bfd; }
-  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #3fb950; }
-  .card.taken .dot { background: #e3b341; }
-  .join {
-    height: clamp(52px, 15vh, 88px); border-radius: 12px;
-    font-size: clamp(17px, 3.6vh, 24px); font-weight: 800; background: var(--c);
-  }
-  .join:active { filter: brightness(1.15); transform: scale(0.99); }
-  .card.taken .join { opacity: 0.55; }
-  .override {
-    display: none; height: 38px; border-radius: 10px;
-    background: var(--panel2); border: 1px solid var(--line);
-    font-size: 14px; font-weight: 600; color: var(--text);
-  }
-  .card.taken .override { display: block; }
-  #msg { min-height: 20px; margin: 0; font-size: 14px; color: #e3b341; text-align: center; }
-  #conn { margin: 0; font-size: 12px; color: var(--muted); }
-  .altlink { color: var(--muted); font-size: 13px; text-decoration: underline; padding: 6px; }
-
-  /* ------------------------------------------------------------------ */
   /* Controller                                                          */
   /* ------------------------------------------------------------------ */
   #pad { background: radial-gradient(120% 90% at 50% 0%, #131a13 0%, var(--bg) 70%); }
@@ -102,7 +64,6 @@
   #rotate b { display: block; font-size: 44px; margin-bottom: 8px; }
   @media (orientation: portrait) { #pad.show #rotate { display: flex; } }
 
-  /* faint hints for the two free "stick" areas */
   .zone-hint {
     position: absolute; top: 50%; color: rgba(255,255,255,0.07);
     font-weight: 900; letter-spacing: 0.2em; font-size: calc(var(--u) * 6);
@@ -126,18 +87,19 @@
   .sh small { font-size: calc(var(--u) * 2.8); font-weight: 600; opacity: 0.75; margin-top: calc(var(--u) * 0.6); }
   .sh.on { background: var(--accent); border-color: var(--accent); color: #111; transform: scale(0.96); }
 
-  /* Center top */
+  /* Centre top */
   #center {
     position: absolute; left: 50%; top: calc(var(--st) + var(--u) * 2);
     transform: translateX(-50%); width: calc(var(--u) * 36);
-    display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 2);
+    display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.8);
   }
   #badge {
     display: flex; align-items: center; gap: calc(var(--u) * 2);
     padding: calc(var(--u) * 1) calc(var(--u) * 4);
     border-radius: 999px; background: var(--accent); color: #111;
-    font-weight: 800; font-size: calc(var(--u) * 3.8); white-space: nowrap;
+    font-weight: 800; font-size: calc(var(--u) * 3.6); white-space: nowrap;
   }
+  #badge.off { background: #5a3a3a; color: #fff; }
   #ping { font-size: calc(var(--u) * 3); font-weight: 700; opacity: 0.8; }
   #ping.bad { color: #a11; opacity: 1; }
   .row { display: flex; gap: calc(var(--u) * 2); width: 100%; }
@@ -149,9 +111,10 @@
     background: var(--panel2); border: 1px solid var(--line); color: var(--muted);
     text-align: center; line-height: 1.1;
   }
-  .mini.on, .mini.active { background: var(--accent); border-color: var(--accent); color: #111; }
+  .mini.on { background: var(--accent); border-color: var(--accent); color: #111; }
+  .mini.icon { font-size: calc(var(--u) * 4.6); color: var(--text); }
   .mini.big {
-    height: calc(var(--u) * 11); font-size: calc(var(--u) * 4.4);
+    height: calc(var(--u) * 10.5); font-size: calc(var(--u) * 4.4);
     color: #111; background: linear-gradient(#f7c43c, #d99a0b); border-color: #f7c43c;
   }
   .mini.big.on { filter: brightness(1.15); transform: scale(0.97); }
@@ -234,19 +197,28 @@
   }
 
   #toast {
-    position: absolute; left: 50%; top: calc(var(--st) + var(--u) * 44);
+    position: fixed; left: 50%; top: calc(var(--st) + var(--u) * 48);
     transform: translateX(-50%); max-width: 60%;
-    background: rgba(0, 0, 0, 0.85); border: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.88); border: 1px solid var(--line);
     padding: 8px 14px; border-radius: 10px; font-size: 14px; text-align: center;
-    opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 40;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 80;
   }
   #toast.show { opacity: 1; }
   #toast.ok { border-color: var(--a); }
   #toast.err { border-color: var(--b); }
 
   /* ------------------------------------------------------------------ */
-  /* Cheats / keys / settings overlay                                    */
+  /* Full-screen overlays: lost / sheet / mouse                           */
   /* ------------------------------------------------------------------ */
+  #lost {
+    position: fixed; inset: 0; z-index: 70; display: none;
+    background: rgba(8, 10, 8, 0.96);
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    text-align: center; padding: 20px; font-size: 17px;
+  }
+  #lost.show { display: flex; }
+  #lost button { height: 56px; padding: 0 28px; border-radius: 14px; background: var(--accent); color: #111; font-size: 18px; font-weight: 800; }
+
   #sheet {
     position: fixed; inset: 0; z-index: 50; display: none;
     flex-direction: column;
@@ -272,6 +244,15 @@
     display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 8px; align-content: start; padding-bottom: 6px;
   }
+  #grid.kbmode { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+  .kbrow { display: flex; gap: 4px; flex: 1 1 0; min-height: 30px; }
+  .k {
+    flex: 1 1 0; min-width: 0; border-radius: 8px; padding: 0;
+    background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    font-size: 15px; font-weight: 700;
+  }
+  .k.small { font-size: 11px; }
+  .k:active, .k.armed { background: var(--accent); border-color: var(--accent); color: #111; }
   .cheat {
     height: 62px; border-radius: 12px; padding: 6px 10px;
     background: var(--panel); border: 1px solid var(--line); color: var(--text);
@@ -281,7 +262,6 @@
   .cheat .ic { font-size: 24px; flex: 0 0 auto; }
   .cheat .nm { font-size: 14px; font-weight: 700; line-height: 1.15; display: block; }
   .cheat .cd { font-size: 11px; opacity: 0.6; letter-spacing: 0.06em; font-family: ui-monospace, Menlo, Consolas, monospace; display: block; margin-top: 2px; }
-  .keybtn { justify-content: center; font-size: 17px; font-weight: 800; }
   .sheet-note { flex: 0 0 auto; margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.35; }
   #typed { font-size: 13px; font-weight: 700; color: var(--muted); }
   #typed.ok { color: var(--a); }
@@ -289,33 +269,42 @@
   .setting { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
   .setting .cheat { flex: 1; justify-content: center; }
   a.cheat { text-decoration: none; justify-content: center; font-weight: 800; }
+
+  /* mouse / touchpad mode */
+  #mouse {
+    position: fixed; inset: 0; z-index: 55; display: none; flex-direction: column;
+    background: #0b110b;
+  }
+  #mouse.show { display: flex; }
+  #mpad {
+    flex: 1 1 auto; min-height: 0; margin: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+    border-radius: 18px; border: 2px dashed var(--line);
+    background:
+      radial-gradient(circle at 50% 50%, rgba(242,179,28,0.06), transparent 60%),
+      repeating-linear-gradient(0deg, transparent 0 39px, rgba(255,255,255,0.025) 39px 40px),
+      repeating-linear-gradient(90deg, transparent 0 39px, rgba(255,255,255,0.025) 39px 40px);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    color: var(--muted); font-size: 15px; line-height: 1.7; padding: 16px;
+  }
+  #mpad b { color: var(--text); }
+  #mbar {
+    flex: 0 0 auto; display: flex; gap: 8px; align-items: stretch;
+    padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  #mbar button {
+    flex: 1 1 0; min-width: 0; height: 52px; border-radius: 12px;
+    background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    font-size: 14px; font-weight: 700;
+  }
+  #mbar button:active, #mbar button.armed { background: var(--accent); border-color: var(--accent); color: #111; }
+  #mbar #mBack { background: var(--b); border-color: var(--b); flex: 1.4 1 0; }
+  #mbar #mLeft, #mbar #mRight { flex: 1.3 1 0; }
 </style>
 </head>
 <body>
 
-<!-- ================= Player selection ================= -->
-<div id="select" class="screen show">
-  <h1>GTA <span>V</span> Controller</h1>
-  <p class="sub">Whole game from your phone. Pick a player slot:</p>
-  <div class="cards">
-    <div class="card" id="card1">
-      <div class="status"><span class="dot"></span><span class="stxt">Free</span></div>
-      <button class="join" data-join="1">Join as Player 1</button>
-      <button class="override" data-override="1">Override / reset Player 1</button>
-    </div>
-    <div class="card" id="card2">
-      <div class="status"><span class="dot"></span><span class="stxt">Free</span></div>
-      <button class="join" data-join="2">Join as Player 2</button>
-      <button class="override" data-override="2">Override / reset Player 2</button>
-    </div>
-  </div>
-  <p id="msg"></p>
-  <p id="conn">Connecting to the PC…</p>
-  <a class="altlink" href="/">Switch to Tekken layout</a>
-</div>
-
-<!-- ================= Controller ================= -->
-<div id="pad" class="screen" data-p="1">
+<!-- ================= Controller (always on screen) ================= -->
+<div id="pad" class="screen show">
   <div id="rotate"><div><b>&#8635;</b>Rotate your phone to landscape</div></div>
 
   <div class="zone-hint l">MOVE</div>
@@ -331,12 +320,17 @@
   </div>
 
   <div id="center">
-    <div id="badge"><span id="pname">Player 1</span><span id="ping">…</span></div>
+    <div id="badge" class="off"><span id="pname">Connecting…</span><span id="ping"></span></div>
     <div class="row">
       <div class="mini" data-btn="back">Select</div>
       <div class="mini" data-btn="start">Start</div>
     </div>
     <div class="row"><div class="mini big" data-act="sheet">🎮 Cheats</div></div>
+    <div class="row">
+      <div class="mini icon" data-act="fs" title="Fullscreen">⛶</div>
+      <div class="mini icon" data-act="mouse" title="Mouse">🖱️</div>
+      <div class="mini icon" data-act="kb" title="Keyboard">⌨️</div>
+    </div>
   </div>
 
   <div class="click" id="l3" data-btn="l3">L3</div>
@@ -359,20 +353,47 @@
 
   <div class="ring" id="ringL"></div><div class="nub" id="nubL"></div>
   <div class="ring" id="ringR"></div><div class="nub" id="nubR"></div>
-
-  <div id="toast"></div>
 </div>
 
-<!-- ================= Cheats / Keys / Settings ================= -->
+<div id="toast"></div>
+
+<!-- ================= Another phone took over ================= -->
+<div id="lost">
+  <div>Another phone took over this remote.</div>
+  <button id="takeBack">Take control back</button>
+</div>
+
+<!-- ================= Cheats / Game keys / Keyboard / Settings ================= -->
 <div id="sheet">
   <div class="sh-head">
-    <div class="sh-title">GTA <span>V</span> · Cheats &amp; Menu</div>
+    <div class="sh-title">GTA <span>V</span> · Remote</div>
     <div id="typed"></div>
     <button id="close">✕ Close</button>
   </div>
   <div class="tabs" id="tabs"></div>
   <div id="grid"></div>
   <p class="sheet-note" id="sheetNote"></p>
+</div>
+
+<!-- ================= Mouse / touchpad mode ================= -->
+<div id="mouse">
+  <div id="mpad">
+    <div>
+      <b>Touchpad</b><br>
+      Drag = move the cursor<br>
+      Tap = left click · Two-finger tap = right click<br>
+      Two fingers up / down = scroll
+    </div>
+  </div>
+  <div id="mbar">
+    <button id="mBack">◀ Back to controller</button>
+    <button id="mLeft">Left click</button>
+    <button id="mRight">Right click</button>
+    <button id="mHold">✊ Hold: Off</button>
+    <button id="mUp">▲ Scroll</button>
+    <button id="mDown">▼ Scroll</button>
+    <button id="mFs">⛶</button>
+  </div>
 </div>
 
 <script>
@@ -391,9 +412,10 @@
 
   const FACE_HIT = 1.12;
   const RECT_PAD = 3;
-  const DEADZONE = 0.18;            /* D-pad dead zone (fraction of radius) */
-  const STICK_DEAD = 0.06;          /* analog dead zone (the game has its own too) */
-  const LOOK_STEPS = [['Low', 11], ['Medium', 8], ['High', 5.5]];   /* look radius in u: smaller = faster camera */
+  const DEADZONE = 0.18;
+  const STICK_DEAD = 0.06;
+  const LOOK_STEPS = [['Low', 11], ['Medium', 8], ['High', 5.5]];     /* look radius in u: smaller = faster camera */
+  const MOUSE_STEPS = [['Slow', 0.9], ['Medium', 1.6], ['Fast', 2.6], ['Very fast', 4]];
 
   /* ---------------- identity ---------------- */
   let cid = 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -404,13 +426,15 @@
 
   /* ---------------- state ---------------- */
   let ws = null, reconnecting = false;
-  let wantPlayer = 0, inPad = false;
-  let slots = { p1: false, p2: false };
+  let joined = false;
   let curMask = 0, sentMask = -1;
-  const touches = new Map();        /* id -> {kind:'dpad'|'btn'|'act'|'ls'|'rs', ...} */
-  let sheetOpen = false;
-  let lookIdx = 1;
-  try { const v = +localStorage.getItem('gp_look'); if (v >= 0 && v < LOOK_STEPS.length) lookIdx = v; } catch (e) {}
+  const touches = new Map();
+  let sheetOpen = false, mouseOpen = false, lostOpen = false;
+  const blocked = () => sheetOpen || mouseOpen || lostOpen;
+
+  const loadIdx = (key, max, dflt) => { try { const v = +localStorage.getItem(key); if (v >= 0 && v < max && localStorage.getItem(key) !== null) return v; } catch (e) {} return dflt; };
+  let lookIdx = loadIdx('gp_look', LOOK_STEPS.length, 1);
+  let mouseIdx = loadIdx('gp_mouse', MOUSE_STEPS.length, 1);
 
   const canVibrate = typeof navigator.vibrate === 'function';
   let vibOn = true;
@@ -433,11 +457,20 @@
     if (sendRaw({ t: 's', m: curMask })) sentMask = curMask;
   }
 
-  /* analog sticks: [lx, ly, rx, ry], Y up = positive */
   let sticks = [0, 0, 0, 0], sentSticks = [0, 0, 0, 0];
   function sendSticks(force) {
     if (!force && sticks.every((v, i) => v === sentSticks[i])) return;
     if (sendRaw({ t: 'a', lx: sticks[0], ly: sticks[1], rx: sticks[2], ry: sticks[3] })) sentSticks = sticks.slice();
+  }
+
+  /* GTA is single player: this page just takes controller 1 by itself. */
+  function takeControl() { sendRaw({ t: 'join', player: 1, force: true, cid }); }
+
+  function setStatus(ok) {
+    const b = $('badge');
+    b.classList.toggle('off', !ok);
+    $('pname').textContent = ok ? 'Connected' : 'Connecting…';
+    if (!ok) $('ping').textContent = '';
   }
 
   function connect() {
@@ -446,23 +479,27 @@
 
     ws.onopen = () => {
       reconnecting = false;
-      setConn(true);
       sentMask = -1; sentSticks = [9, 9, 9, 9];
-      if (wantPlayer && inPad) sendRaw({ t: 'join', player: wantPlayer, force: false, cid });
+      takeControl();
     };
 
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       switch (m.t) {
-        case 'slots': slots = m; renderSlots(); break;
-        case 'joined': showPad(m.player); break;
-        case 'denied':
-          wantPlayer = 0;
-          showSelect('Player ' + m.player + ' is in use. Tap "Override" to take it over.');
+        case 'joined':
+          joined = true;
+          setStatus(true);
+          closeLost();
+          sentMask = -1;
+          sendState(true);
+          sendSticks(true);
+          acquireWake();
           break;
         case 'kicked':
-          wantPlayer = 0;
-          showSelect('Another phone took over your player slot.');
+          joined = false;
+          setStatus(false);
+          resetInput();
+          openLost();
           break;
         case 'r': setRumble(m.l, m.s); break;
         case 'typed': onTyped(m); break;
@@ -477,7 +514,8 @@
     };
 
     ws.onclose = () => {
-      setConn(false);
+      joined = false;
+      setStatus(false);
       stopRumble();
       ws = null;
       if (reconnecting) return;
@@ -486,69 +524,20 @@
     };
     ws.onerror = () => { try { ws.close(); } catch (e) {} };
   }
-
-  function setConn(ok) {
-    $('conn').textContent = ok ? 'Connected to the PC' : 'Connecting to the PC…';
-    if (!ok) { const p = $('ping'); p.textContent = '…'; p.classList.add('bad'); }
-  }
   setInterval(() => sendRaw({ t: 'p', ts: performance.now() }), 1000);
 
-  /* ====================================================================== */
-  /* Screens                                                                 */
-  /* ====================================================================== */
-  function setMsg(t) { $('msg').textContent = t || ''; }
-
-  function renderSlots() {
-    [1, 2].forEach(n => {
-      const taken = !!slots['p' + n];
-      const c = $('card' + n);
-      c.classList.toggle('taken', taken);
-      c.querySelector('.stxt').textContent = taken ? 'In use' : 'Free';
-    });
-  }
-
-  function join(n, force) {
-    if (!ws || ws.readyState !== 1) { setMsg('Not connected to the PC yet…'); return; }
-    setMsg('');
-    wantPlayer = n;
-    sendRaw({ t: 'join', player: n, force: !!force, cid });
-  }
-  document.querySelectorAll('[data-join]').forEach(b => b.addEventListener('click', () => join(+b.dataset.join, false)));
-  document.querySelectorAll('[data-override]').forEach(b => b.addEventListener('click', () => join(+b.dataset.override, true)));
+  function openLost() { lostOpen = true; $('lost').classList.add('show'); }
+  function closeLost() { lostOpen = false; $('lost').classList.remove('show'); }
+  $('takeBack').addEventListener('click', takeControl);
 
   function resetInput() {
     touches.clear();
     curMask = 0;
     sticks = [0, 0, 0, 0];
     paint(0);
-    hideStick('L'); hideStick('R'); hideKnobless();
-  }
-  function hideKnobless() {}
-
-  function showSelect(message) {
-    inPad = false;
-    stopRumble();
-    closeSheet();
-    resetInput();
-    sentMask = -1;
-    releaseWake();
-    $('pad').classList.remove('show');
-    $('select').classList.add('show');
-    setMsg(message || '');
-  }
-
-  function showPad(n) {
-    inPad = true;
-    wantPlayer = n;
-    $('pad').dataset.p = n;
-    $('pname').textContent = 'P' + n;
-    $('select').classList.remove('show');
-    $('pad').classList.add('show');
-    acquireWake();
-    layout();
-    sentMask = -1;
-    sendState(true);
-    sendSticks(true);
+    hideStick('L'); hideStick('R');
+    sendState(false);
+    sendSticks(false);
   }
 
   /* ====================================================================== */
@@ -561,7 +550,6 @@
   function layout() {
     U_PX = window.innerHeight / 100;
     document.documentElement.style.setProperty('--u', U_PX + 'px');
-    if (!inPad) return;
     targets = [];
     document.querySelectorAll('#pad [data-btn]').forEach(el => {
       const r = el.getBoundingClientRect();
@@ -635,12 +623,11 @@
 
   function stickRadius(side) { return (side === 'L' ? 13 : LOOK_STEPS[lookIdx][1]) * U_PX; }
 
-  /* returns {vx, vy (y up), nx, ny (knob px)} for a finger at (x,y) */
   function stickVec(s, x, y) {
     const rad = stickRadius(s.side);
     let dx = x - s.ox, dy = y - s.oy;
     const dist = Math.hypot(dx, dy);
-    const k = dist > rad ? rad / dist : 1;       /* clamp to a circle */
+    const k = dist > rad ? rad / dist : 1;
     dx *= k; dy *= k;
     let vx = dx / rad, vy = -dy / rad;
     if (Math.hypot(vx, vy) < STICK_DEAD) { vx = 0; vy = 0; }
@@ -648,10 +635,9 @@
     return { vx: r3(vx), vy: r3(vy), nx: s.ox + dx, ny: s.oy + dy };
   }
 
-  /* Combine every finger into one state, then send it. */
   function recompute() {
     let next = 0;
-    let st = [0, 0, 0, 0];
+    const st = [0, 0, 0, 0];
     for (const t of touches.values()) {
       if (t.kind === 'act') continue;
       if (t.kind === 'ls') { st[0] = t.vx; st[1] = t.vy; }
@@ -669,7 +655,7 @@
   }
 
   /* ====================================================================== */
-  /* Multi-touch                                                             */
+  /* Multi-touch on the controller                                           */
   /* ====================================================================== */
   const pad = $('pad');
   const isPortrait = () => window.matchMedia('(orientation: portrait)').matches;
@@ -677,7 +663,7 @@
 
   function onStart(e) {
     e.preventDefault();
-    if (!inPad || isPortrait() || sheetOpen) return;
+    if (!joined || isPortrait() || blocked()) return;
     for (const t of e.changedTouches) {
       const x = t.clientX, y = t.clientY;
 
@@ -712,7 +698,6 @@
 
   function onMove(e) {
     e.preventDefault();
-    if (!inPad) return;
     for (const t of e.changedTouches) {
       const s = touches.get(t.identifier);
       if (!s) continue;
@@ -727,6 +712,7 @@
     if (!moveQueued) { moveQueued = true; requestAnimationFrame(flushMove); }
   }
 
+  let autoFsTried = false;
   function onEnd(e) {
     e.preventDefault();
     kickWake();
@@ -741,6 +727,8 @@
       }
     }
     recompute();
+    /* try fullscreen once on the first touch (browsers only allow it from a tap) */
+    if (!autoFsTried && e.type === 'touchend') { autoFsTried = true; if (!isFullscreen()) toggleFullscreen(true); }
   }
 
   const opt = { passive: false };
@@ -762,14 +750,13 @@
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('selectstart', e => e.preventDefault());
-  /* block page scroll/zoom, but let the cheat list and tab bar scroll */
   document.addEventListener('touchmove', e => {
     if (e.target.closest && e.target.closest('#grid, #tabs')) return;
-    if (inPad) e.preventDefault();
+    e.preventDefault();
   }, opt);
 
   /* ====================================================================== */
-  /* Toast + actions                                                         */
+  /* Toast, fullscreen, actions                                              */
   /* ====================================================================== */
   let toastTimer;
   function toast(text, cls) {
@@ -777,56 +764,96 @@
     t.textContent = text;
     t.className = 'show ' + (cls || '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.className = ''; }, 2500);
+    toastTimer = setTimeout(() => { t.className = ''; }, 2600);
   }
 
-  function toggleFullscreen() {
+  const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function toggleFullscreen(quiet) {
     const d = document, el = d.documentElement;
-    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    if (isFullscreen()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
     const req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (!req) { toast('Fullscreen is not supported here. On iPhone: Share > Add to Home Screen.'); return; }
+    if (!req) {
+      if (!quiet) toast('This browser has no fullscreen. iPhone: Share > Add to Home Screen, then open from there.');
+      return;
+    }
     Promise.resolve(req.call(el))
       .then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); })
-      .catch(() => toast('Fullscreen was blocked by the browser.', 'err'));
+      .catch(() => { if (!quiet) toast('Fullscreen was blocked by the browser.', 'err'); });
   }
 
   function runAction(name) {
-    if (name === 'sheet') openSheet();
+    if (name === 'sheet') openSheet('cheats');
+    else if (name === 'kb') openSheet('keyboard');
+    else if (name === 'mouse') openMouse();
+    else if (name === 'fs') toggleFullscreen();
   }
 
   /* ====================================================================== */
-  /* Cheats / Keys / Settings sheet                                          */
+  /* Sheet: cheats / game keys / keyboard / settings                         */
   /* ====================================================================== */
-  const KEYS = [
-    ['enter', 'Enter'], ['esc', 'Esc'], ['space', 'Space'], ['tab', 'Tab'], ['backspace', '⌫ Backspace'],
-    ['up', '↑'], ['down', '↓'], ['left', '←'], ['right', '→'], ['tilde', '~ Cheat box']
+  const GAME_KEYS = [
+    ['m', 'Interaction menu', '📱'], ['p', 'Pause', '⏸️'], ['z', 'Radar zoom', '🧭'], ['v', 'Change camera', '🎥'],
+    ['c', 'Look behind', '👀'], ['e', 'Context / horn', '📣'], ['h', 'Headlights', '💡'], ['g', 'Grenade', '💣'],
+    ['x', 'Duck (in vehicle)', '⬇️'], ['l', 'Cinematic slow-mo', '🐌'], ['caps', 'Special ability', '⚡'],
+    ['f5', 'Switch to Michael', '👤'], ['f6', 'Switch to Franklin', '👤'], ['f7', 'Switch to Trevor', '👤'],
+    ['1', 'Unarmed', '✋'], ['2', 'Melee', '🔨'], ['3', 'Shotgun', '🔫'], ['4', 'Heavy weapon', '🚀'],
+    ['5', 'Special weapon', '🎆'], ['6', 'Pistol', '🔫'], ['7', 'SMG', '🔫'], ['8', 'Assault rifle', '🔫'], ['9', 'Sniper rifle', '🎯']
   ];
-  let cheatData = null, activeTab = 0;
+
+  /* [key name, label, width, small-font?] */
+  const KB_ROWS = [
+    [['esc', 'Esc', 1.2, 1], ['f1', 'F1', 1, 1], ['f2', 'F2', 1, 1], ['f3', 'F3', 1, 1], ['f4', 'F4', 1, 1], ['f5', 'F5', 1, 1], ['f6', 'F6', 1, 1],
+     ['f7', 'F7', 1, 1], ['f8', 'F8', 1, 1], ['f9', 'F9', 1, 1], ['f10', 'F10', 1, 1], ['f11', 'F11', 1, 1], ['f12', 'F12', 1, 1],
+     ['insert', 'Ins', 1, 1], ['delete', 'Del', 1, 1], ['home', 'Home', 1.2, 1], ['end', 'End', 1, 1], ['pageup', 'PgUp', 1.2, 1], ['pagedown', 'PgDn', 1.2, 1]],
+    [['grave', '`'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ['8', '8'], ['9', '9'], ['0', '0'],
+     ['minus', '-'], ['equals', '='], ['backspace', '⌫', 1.8]],
+    [['tab', 'Tab', 1.5, 1], ['q', 'Q'], ['w', 'W'], ['e', 'E'], ['r', 'R'], ['t', 'T'], ['y', 'Y'], ['u', 'U'], ['i', 'I'], ['o', 'O'], ['p', 'P'],
+     ['lbracket', '['], ['rbracket', ']'], ['backslash', '\\']],
+    [['caps', 'Caps', 1.8, 1], ['a', 'A'], ['s', 'S'], ['d', 'D'], ['f', 'F'], ['g', 'G'], ['h', 'H'], ['j', 'J'], ['k', 'K'], ['l', 'L'],
+     ['semicolon', ';'], ['quote', "'"], ['enter', 'Enter', 2.2, 1]],
+    [['shift', 'Shift', 2.3, 1], ['z', 'Z'], ['x', 'X'], ['c', 'C'], ['v', 'V'], ['b', 'B'], ['n', 'N'], ['m', 'M'],
+     ['comma', ','], ['period', '.'], ['slash', '/'], ['up', '↑', 1.4]],
+    [['ctrl', 'Ctrl', 1.6, 1], ['alt', 'Alt', 1.6, 1], ['space', 'Space', 7], ['left', '←', 1.4], ['down', '↓', 1.4], ['right', '→', 1.4]]
+  ];
+
+  let cheatData = null, activeTab = 0, wantTab = 'cheats';
+  const stickyMods = { shift: false, ctrl: false, alt: false };
   const sheet = $('sheet'), grid = $('grid'), tabsEl = $('tabs');
 
-  function openSheet() {
+  function openSheet(which) {
     sheetOpen = true;
+    wantTab = which || 'cheats';
     resetInput();
-    sendState(false); sendSticks(false);
     sheet.classList.add('show');
-    if (!cheatData) loadCheats(); else renderTabs();
+    if (cheatData) { pickTab(); renderTabs(); } else loadCheats();
   }
-  function closeSheet() { sheetOpen = false; sheet.classList.remove('show'); }
+  function closeSheet() {
+    sheetOpen = false;
+    sheet.classList.remove('show');
+    for (const m in stickyMods) stickyMods[m] = false;
+  }
   $('close').addEventListener('click', closeSheet);
 
   function loadCheats() {
     grid.textContent = 'Loading…';
     fetch('/cheats.json', { cache: 'no-store' })
       .then(r => r.json())
-      .then(d => { cheatData = d; renderTabs(); })
-      .catch(() => { grid.textContent = 'Could not load cheats.json from the PC.'; });
+      .catch(() => ({ categories: [], note: '' }))
+      .then(d => { cheatData = d; pickTab(); renderTabs(); });
   }
 
   function tabList() {
     const t = (cheatData ? cheatData.categories : []).map(c => ({ type: 'cat', name: (c.icon || '') + ' ' + c.name, cat: c }));
-    t.push({ type: 'keys', name: '⌨️ Keys' });
+    t.push({ type: 'game', name: '🎯 Game keys' });
+    t.push({ type: 'kb', name: '⌨️ Keyboard' });
     t.push({ type: 'set', name: '⚙️ Settings' });
     return t;
+  }
+  function pickTab() {
+    const list = tabList();
+    const want = wantTab === 'keyboard' ? 'kb' : 'cat';
+    const i = list.findIndex(t => t.type === want);
+    activeTab = i >= 0 ? i : 0;
   }
 
   function renderTabs() {
@@ -841,6 +868,8 @@
       tabsEl.appendChild(b);
     });
     renderGrid(list[activeTab]);
+    const act = tabsEl.querySelector('.tab.active');
+    if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
   function mkBtn(cls, html, onClick) {
@@ -855,6 +884,7 @@
   function renderGrid(tab) {
     grid.textContent = '';
     grid.scrollTop = 0;
+    grid.classList.toggle('kbmode', tab.type === 'kb');
     const note = $('sheetNote');
     if (tab.type === 'cat') {
       tab.cat.cheats.forEach(c => {
@@ -862,30 +892,60 @@
           '</span><span class="cd">' + esc(c.code) + '</span></span>', b => sendCheat(c, b)));
       });
       note.textContent = (cheatData && cheatData.note) || '';
-    } else if (tab.type === 'keys') {
-      KEYS.forEach(([k, label]) => grid.appendChild(mkBtn('cheat keybtn', esc(label), b => sendKey(k, label, b))));
-      note.textContent = 'Press real keyboard keys on the PC, for menus or launchers that need them.';
-    } else {
-      const row = (label, fn) => {
-        const d = document.createElement('div'); d.className = 'setting';
-        d.appendChild(mkBtn('cheat', label, fn)); grid.appendChild(d); return d;
-      };
-      row('⛶ Toggle fullscreen', () => { closeSheet(); toggleFullscreen(); });
-      const vb = row(vibLabel(), b => { toggleVibration(); b.innerHTML = vibLabel(); });
-      const lk = row(lookLabel(), b => { lookIdx = (lookIdx + 1) % LOOK_STEPS.length; try { localStorage.setItem('gp_look', lookIdx); } catch (e) {} b.innerHTML = lookLabel(); });
-      let armed = false;
-      row('🚪 Leave (back to player select)', b => {
-        if (!armed) { armed = true; b.innerHTML = 'Tap again to leave'; setTimeout(() => { armed = false; b.innerHTML = '🚪 Leave (back to player select)'; }, 1800); return; }
-        sendRaw({ t: 'leave' }); wantPlayer = 0; showSelect('');
+    } else if (tab.type === 'game') {
+      GAME_KEYS.forEach(([k, label, icon]) => {
+        grid.appendChild(mkBtn('cheat', '<span class="ic">' + icon + '</span><span><span class="nm">' + esc(label) +
+          '</span><span class="cd">' + esc(k.toUpperCase()) + '</span></span>', () => sendKey(k, label)));
       });
-      const a = document.createElement('div'); a.className = 'setting';
-      a.innerHTML = '<a class="cheat" href="/">🥋 Switch to Tekken layout</a>';
-      grid.appendChild(a);
-      note.textContent = 'Look speed: higher = the camera turns faster for the same finger movement.';
+      note.textContent = 'Default GTA V PC keys. If you changed a key in the game settings, use the Keyboard tab instead.';
+    } else if (tab.type === 'kb') {
+      renderKeyboard();
+      note.textContent = 'Shift / Ctrl / Alt apply to the next key you press.';
+    } else {
+      renderSettings();
+      note.textContent = 'Look speed: higher = the camera turns faster. Mouse speed is for the touchpad mode.';
     }
   }
+
+  function renderKeyboard() {
+    KB_ROWS.forEach(row => {
+      const r = document.createElement('div');
+      r.className = 'kbrow';
+      row.forEach(([name, label, w, small]) => {
+        const b = document.createElement('button');
+        b.className = 'k' + (small ? ' small' : '');
+        b.textContent = label;
+        b.style.flexGrow = w || 1;
+        b.dataset.k = name;
+        if (name in stickyMods) b.classList.toggle('armed', stickyMods[name]);
+        b.addEventListener('click', () => {
+          if (name in stickyMods) { stickyMods[name] = !stickyMods[name]; b.classList.toggle('armed', stickyMods[name]); return; }
+          sendKey(name, label);
+          for (const m in stickyMods) stickyMods[m] = false;
+          grid.querySelectorAll('.k.armed').forEach(x => x.classList.remove('armed'));
+        });
+        r.appendChild(b);
+      });
+      grid.appendChild(r);
+    });
+  }
+
+  function renderSettings() {
+    const row = (label, fn) => {
+      const d = document.createElement('div'); d.className = 'setting';
+      d.appendChild(mkBtn('cheat', label, fn)); grid.appendChild(d);
+    };
+    row('⛶ Toggle fullscreen', () => { closeSheet(); toggleFullscreen(); });
+    row(vibLabel(), b => { toggleVibration(); b.innerHTML = vibLabel(); });
+    row(lookLabel(), b => { lookIdx = (lookIdx + 1) % LOOK_STEPS.length; try { localStorage.setItem('gp_look', lookIdx); } catch (e) {} b.innerHTML = lookLabel(); });
+    row(mouseLabel(), b => { mouseIdx = (mouseIdx + 1) % MOUSE_STEPS.length; try { localStorage.setItem('gp_mouse', mouseIdx); } catch (e) {} b.innerHTML = mouseLabel(); });
+    const a = document.createElement('div'); a.className = 'setting';
+    a.innerHTML = '<a class="cheat" href="/">🥋 Switch to Tekken layout</a>';
+    grid.appendChild(a);
+  }
   const vibLabel = () => canVibrate ? '📳 Vibration: ' + (vibOn ? 'On' : 'Off') : '📳 Vibration: not supported';
-  const lookLabel = () => '👁️ Look speed: ' + LOOK_STEPS[lookIdx][0];
+  const lookLabel = () => '👁️ Look speed (pad): ' + LOOK_STEPS[lookIdx][0];
+  const mouseLabel = () => '🖱️ Mouse speed (touchpad): ' + MOUSE_STEPS[mouseIdx][0];
 
   let typedTimer;
   function setTyped(text, cls) {
@@ -901,15 +961,15 @@
     setTyped('Typing ' + c.code + '…');
     if (canVibrate && vibOn) navigator.vibrate(20);
   }
-  function sendKey(k, label, btn) {
-    if (!sendRaw({ t: 'key', v: k })) { setTyped('Not connected', 'err'); return; }
-    btn.classList.add('busy');
-    setTimeout(() => btn.classList.remove('busy'), 200);
-    setTyped('Pressed ' + label);
+  function sendKey(k, label) {
+    const mods = Object.keys(stickyMods).filter(m => stickyMods[m]);
+    if (!sendRaw({ t: 'key', v: k, mods })) { setTyped('Not connected', 'err'); return; }
+    setTyped((mods.length ? mods.join('+') + '+' : '') + (label || k));
+    if (canVibrate && vibOn) navigator.vibrate(8);
   }
 
   function onTyped(m) {
-    document.querySelectorAll('.cheat.busy').forEach(b => { if (!b.classList.contains('keybtn')) b.classList.remove('busy'); });
+    document.querySelectorAll('.cheat.busy').forEach(b => b.classList.remove('busy'));
     if (m.ok) {
       if (m.kind === 'cheat') { setTyped('✓ ' + m.v + ' typed', 'ok'); toast('✓ ' + m.v, 'ok'); }
     } else {
@@ -917,6 +977,89 @@
       toast(m.msg || 'Could not type', 'err');
     }
   }
+
+  /* ====================================================================== */
+  /* Mouse / touchpad mode                                                   */
+  /* ====================================================================== */
+  const mp = $('mpad');
+  const mTouches = new Map();
+  let mG = null;                     /* current gesture */
+  let mDX = 0, mDY = 0, mQueued = false, mHold = false;
+
+  function openMouse() {
+    mouseOpen = true;
+    resetInput();
+    $('mouse').classList.add('show');
+  }
+  function closeMouse() {
+    if (mHold) setHold(false);
+    mTouches.clear(); mG = null;
+    mouseOpen = false;
+    $('mouse').classList.remove('show');
+  }
+  function setHold(on) {
+    mHold = on;
+    sendRaw({ t: 'mb', b: 'left', d: on ? 1 : 0 });
+    $('mHold').classList.toggle('armed', on);
+    $('mHold').textContent = on ? '✊ Hold: ON' : '✊ Hold: Off';
+  }
+
+  function flushMouse() {
+    mQueued = false;
+    const ix = Math.trunc(mDX), iy = Math.trunc(mDY);
+    if (ix || iy) { sendRaw({ t: 'mm', dx: ix, dy: iy }); mDX -= ix; mDY -= iy; }
+  }
+
+  mp.addEventListener('touchstart', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) mTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    if (!mG) mG = { t0: performance.now(), moved: 0, max: 0, scroll: 0 };
+    mG.max = Math.max(mG.max, mTouches.size);
+  }, opt);
+
+  mp.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (!mG) return;
+    let sx = 0, sy = 0, n = 0;
+    for (const t of e.changedTouches) {
+      const p = mTouches.get(t.identifier);
+      if (!p) continue;
+      const dx = t.clientX - p.x, dy = t.clientY - p.y;
+      p.x = t.clientX; p.y = t.clientY;
+      sx += dx; sy += dy; n++;
+      mG.moved += Math.abs(dx) + Math.abs(dy);
+    }
+    if (!n) return;
+    if (mTouches.size >= 2) {                       /* two fingers = scroll */
+      mG.scroll += sy / n;
+      while (mG.scroll <= -36) { sendRaw({ t: 'mw', d: -1 }); mG.scroll += 36; }   /* finger up = page down */
+      while (mG.scroll >= 36)  { sendRaw({ t: 'mw', d: 1 });  mG.scroll -= 36; }
+    } else {
+      const k = MOUSE_STEPS[mouseIdx][1];
+      mDX += sx * k; mDY += sy * k;
+      if (!mQueued) { mQueued = true; requestAnimationFrame(flushMouse); }
+    }
+  }, opt);
+
+  function mEnd(e) {
+    e.preventDefault();
+    for (const t of e.changedTouches) mTouches.delete(t.identifier);
+    if (mTouches.size === 0 && mG) {
+      const quick = performance.now() - mG.t0 < 300 && mG.moved < 14;
+      if (quick && e.type === 'touchend') sendRaw({ t: 'mc', b: mG.max >= 2 ? 'right' : 'left' });
+      mG = null;
+    }
+  }
+  mp.addEventListener('touchend', mEnd, opt);
+  mp.addEventListener('touchcancel', mEnd, opt);
+
+  $('mBack').addEventListener('click', closeMouse);
+  $('mLeft').addEventListener('click', () => sendRaw({ t: 'mc', b: 'left' }));
+  $('mRight').addEventListener('click', () => sendRaw({ t: 'mc', b: 'right' }));
+  $('mHold').addEventListener('click', () => setHold(!mHold));
+  $('mUp').addEventListener('click', () => sendRaw({ t: 'mw', d: 1 }));
+  $('mDown').addEventListener('click', () => sendRaw({ t: 'mw', d: -1 }));
+  $('mFs').addEventListener('click', () => toggleFullscreen());
 
   /* ====================================================================== */
   /* Wake lock                                                               */
@@ -952,11 +1095,6 @@
       } catch (e) {}
     }
     startWakeVideo();
-  }
-  function releaseWake() {
-    wantAwake = false;
-    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
-    if (wakeVideo) wakeVideo.pause();
   }
   function kickWake() {
     if (!wantAwake || wakeLock) return;

@@ -45,24 +45,33 @@ Each phone picks **Player 1** or **Player 2**. Windows will show them as Xbox 36
 
 Press `Ctrl+C` in the console to stop the server.
 
-## GTA 5 layout (whole game from the phone, no mouse or keyboard)
+## GTA 5 remote (whole game from the phone, no mouse or keyboard)
 
-Open `http://<pc-ip>:5000/gta5` on the phone (the console prints this link too), or tap **Switch to GTA 5 layout** on the player screen. The Tekken layout stays at `/`.
+Open `http://<pc-ip>:5000/gta5` on the phone (the console prints this link too), or tap **Switch to GTA 5 layout** on the player screen. There is no player screen here: GTA is single player, so the page takes controller 1 by itself. The Tekken layout stays at `/`.
+
+**Playing (controller)**
 
 - **Move stick:** touch any empty spot on the left half and drag. The stick appears under your finger.
 - **Look stick:** touch any empty spot on the right half and drag. Both sticks work at the same time.
-- **Buttons:** LT, LB, RB, RT, A, B, X, Y, D-pad, Select, Start, L3 and R3 (stick clicks).
-- **Cheats button:** opens a panel with every GTA V PC cheat as a button. Tap one and the PC opens the cheat box (`~`), types the code and presses Enter. Cheats are grouped into Player, Wanted, Weapons, Vehicles and World & Fun.
-- **Keys tab:** Enter, Esc, Space, Tab, Backspace, arrows and `~`, for the rare screen that needs a real key.
-- **Settings tab:** fullscreen, vibration, look speed, leave.
+- **Buttons:** LT, LB, RB, RT, A, B, X, Y, D-pad, Select, Start, L3 and R3 (stick clicks). GTA's own menus work with these too.
+
+**Everything else (top centre of the screen)**
+
+- **🎮 Cheats:** every GTA V PC cheat as a button, in groups (Player, Wanted, Weapons, Vehicles, World & Fun). Tap one and the PC opens the cheat box (`~`), types the code and presses Enter.
+- **⛶ Fullscreen:** always visible. It also tries once by itself on your first tap. On iPhone, Safari has no fullscreen: use Share > Add to Home Screen and open it from there.
+- **🖱️ Mouse:** the phone becomes a touchpad. Drag = move the cursor, tap = left click, two-finger tap = right click, two fingers up/down = scroll. There are buttons for left/right click, scroll and a "hold" switch for dragging.
+- **⌨️ Keyboard:** a full on-screen keyboard (letters, digits, symbols, F1-F12, arrows, Home/End/PgUp/PgDn, Ins/Del, Caps). Shift, Ctrl and Alt apply to the next key you press.
+- **Game keys tab:** one-tap buttons for the default GTA V PC keys that are not on a controller (interaction menu, switch character, weapon slots 1-9, camera, special ability, ...).
+- **Settings tab:** vibration, look speed (pad), mouse speed (touchpad).
 
 Notes:
 
-- Cheat typing needs Windows. GTA V must be the active window on the PC, so don't click elsewhere on the PC while playing. The `~` key assumes a US keyboard layout.
+- Cheats, mouse and keyboard need Windows. GTA V must be the active window on the PC, so don't click elsewhere on the PC while playing. The `~` key assumes a US keyboard layout.
 - Cheats work in Story Mode free roam only. They do not work during missions, and using one turns off auto-save. Do not use them in GTA Online.
 - If a cheat sometimes loses a letter, raise `KEY_HOLD` and `KEY_GAP` at the top of `pc_keys.py`.
-- To add or remove cheats, edit `cheats.json` (no restart needed). Only plain letters and digits are accepted. The phone can only trigger codes listed in that file.
-- If you run the game as Administrator, run `python server.py` as Administrator too, otherwise Windows blocks the typed keys.
+- To add or remove cheats, edit `cheats.json` (no restart needed). Only plain letters and digits are accepted. The phone can only trigger codes listed in that file, and only the keys and mouse buttons built into `pc_keys.py`.
+- If you run the game as Administrator, run `python server.py` as Administrator too, otherwise Windows blocks the typed keys and mouse moves.
+- If you close the page while a mouse button is held, the server lets it go, so nothing stays stuck.
 
 ## Troubleshooting
 
@@ -82,7 +91,7 @@ phone-gamepad/
 ├── cheats.json        # GTA 5 cheat list shown on the phone (editable)
 ├── templates/
 │   ├── index.html     # Phone controller UI (Tekken layout)
-│   └── gta5.html      # Phone controller UI (GTA 5 layout: sticks + cheats)
+│   └── gta5.html      # Phone remote (GTA 5: pad + mouse + keyboard + cheats)
 ├── requirements.txt   # Python packages
 ├── setup.ps1          # One-time setup (downloads adb and ViGEmBus)
 ├── .gitignore
