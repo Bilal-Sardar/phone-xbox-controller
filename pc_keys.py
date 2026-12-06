@@ -24,6 +24,8 @@ KEY_HOLD = 0.07        # how long each key stays pressed
 KEY_GAP = 0.06         # pause between two keys
 CONSOLE_DELAY = 0.60   # wait after "~" for the console box to open
 ENTER_DELAY = 0.20     # wait before the final Enter
+AFTER_ENTER_DELAY = 0.80   # cool-down after Enter, so the NEXT cheat's "~" cannot
+                           # collide with the box that is still closing
 # The phone's "Cheat typing speed" setting multiplies all of the above:
 # Normal = 1.0, Slow = 1.7, Very slow = 2.6 (see SPEEDS in server.py).
 
@@ -151,7 +153,7 @@ def tap(key, speed: float = 1.0) -> None:
     time.sleep(KEY_GAP * speed)
 
 
-def press_key(name: str, mods=()) -> None:
+def press_key(name: str, mods=(), speed: float = 1.0) -> None:
     """Tap one key from ALL_KEYS, optionally with Shift / Ctrl / Alt held.
     Raises KeyError for anything not in the list."""
     key = ALL_KEYS[name]
@@ -160,7 +162,7 @@ def press_key(name: str, mods=()) -> None:
         for m in held:
             _send(m[0], m[1], up=False)
             time.sleep(0.02)
-        tap(key)
+        tap(key, speed)
     finally:
         for m in reversed(held):
             _send(m[0], m[1], up=True)
@@ -211,12 +213,14 @@ def mouse_wheel(notches: int) -> None:
     _send_mouse(_MOUSEEVENTF_WHEEL, data=int(notches) * 120)
 
 
-def type_cheat(code: str, open_console: bool = True, speed: float = 1.0) -> None:
+def type_cheat(code: str, open_console: bool = True, speed: float = 1.0,
+               press_enter: bool = True) -> None:
     """GTA V (PC): open the console with ~, type the code, press Enter.
 
     open_console=False skips the "~" (the cheat box is already open, so another
     "~" would CLOSE it and the letters would land in the game as real key
-    presses: W walks, P pauses and so on)."""
+    presses: W walks, P pauses and so on).
+    open_console=False + press_enter=False = "direct typing": just the letters."""
     code = code.lower()
     keys = [CHAR_KEYS[ch] for ch in code]      # KeyError = unsupported character
     if open_console:
@@ -224,5 +228,7 @@ def type_cheat(code: str, open_console: bool = True, speed: float = 1.0) -> None
         time.sleep(CONSOLE_DELAY * speed)
     for k in keys:
         tap(k, speed)
-    time.sleep(ENTER_DELAY * speed)
-    tap(NAMED_KEYS["enter"], speed)
+    if press_enter:
+        time.sleep(ENTER_DELAY * speed)
+        tap(NAMED_KEYS["enter"], speed)
+    time.sleep(AFTER_ENTER_DELAY * speed)      # cool-down before anything else is typed

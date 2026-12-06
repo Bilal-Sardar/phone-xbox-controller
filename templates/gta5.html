@@ -267,6 +267,12 @@
   .sh-title span { color: var(--accent); }
   #boxpill { height: 38px; padding: 0 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--muted); }
   #boxpill.open { background: var(--accent); border-color: var(--accent); color: #111; }
+  .wiz { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+  .wiz p { margin: 0; font-size: 15px; line-height: 1.5; }
+  .wiz .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wbtn { min-height: 48px; padding: 8px 16px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); font-size: 15px; font-weight: 700; color: var(--text); }
+  .wbtn:first-child { background: var(--accent); border-color: var(--accent); color: #111; }
+  .wbtn:active { filter: brightness(1.2); }
   #close { height: 38px; padding: 0 18px; border-radius: 10px; background: var(--b); font-weight: 800; font-size: 15px; }
   .tabs { display: flex; gap: 6px; margin: 8px 0; overflow-x: auto; flex: 0 0 auto; touch-action: pan-x; padding-bottom: 2px; }
   .tab {
@@ -489,6 +495,11 @@
   let boxOpen = false;
   let afterEnter = 'closed';
   try { afterEnter = localStorage.getItem('gp_after') === 'open' ? 'open' : 'closed'; } catch (e) {}
+  let directMode = false;                      /* type cheats straight into the game, no cheat box */
+  try { directMode = localStorage.getItem('gp_direct') === '1'; } catch (e) {}
+  const saveCheatPrefs = () => {
+    try { localStorage.setItem('gp_after', afterEnter); localStorage.setItem('gp_direct', directMode ? '1' : '0'); localStorage.setItem('gp_cspeed', cheatSpeed); } catch (e) {}
+  };
 
   /* ---- layout modes. Captions follow GTA V's default Xbox controller scheme. ---- */
   const GROUND = { lt: 'Brake / Reverse', rt: 'Gas', lb: 'Aim drive-by', rb: 'Handbrake', a: 'Duck', x: 'Weapon', b: 'Cine cam', y: 'Get out', l3: 'Horn', r3: 'Back' };
@@ -569,12 +580,13 @@
           sentMask = -1;
           sendState(true);
           sendSticks(true);
-          sendRaw({ t: 'console', after_enter: afterEnter });
+          sendRaw({ t: 'console', after_enter: afterEnter, direct: directMode });
           acquireWake();
           break;
         case 'console':
           boxOpen = !!m.open;
           if (m.after_enter) afterEnter = m.after_enter;
+          if ('direct' in m) directMode = !!m.direct;
           updatePill();
           break;
         case 'kicked':
@@ -949,6 +961,7 @@
 
   function tabList() {
     const t = (cheatData ? cheatData.categories : []).map(c => ({ type: 'cat', name: (c.icon || '') + ' ' + c.name, cat: c }));
+    t.push({ type: 'fix', name: '🔧 Fix cheats' });
     t.push({ type: 'game', name: '🎯 Game keys' });
     t.push({ type: 'kb', name: '⌨️ Keyboard' });
     t.push({ type: 'set', name: '⚙️ Settings' });
@@ -997,7 +1010,10 @@
           '</span><span class="cd">' + esc(c.code) + '</span></span>', b => sendCheat(c, b)));
       });
       note.textContent = ((cheatData && cheatData.note) || '') +
-        ' If the cheat box is open on the PC but the "Cheat box" button above says closed (or the other way round), tap it once to fix it.';
+        ' Cheats galat chal rahe hain? "🔧 Fix cheats" tab kholo.';
+    } else if (tab.type === 'fix') {
+      renderFix();
+      note.textContent = 'Ye test chalte waqt PC par GTA window active honi chahiye.';
     } else if (tab.type === 'game') {
       GAME_KEYS.forEach(([k, label, icon]) => {
         grid.appendChild(mkBtn('cheat', '<span class="ic">' + icon + '</span><span><span class="nm">' + esc(label) +
@@ -1011,6 +1027,114 @@
       renderSettings();
       note.textContent = 'Look speed: higher = the camera turns faster. Mouse speed is for the touchpad mode.';
     }
+  }
+
+  /* ---------- "Fix cheats" wizard: 3 questions, then the settings set themselves ---------- */
+  let fix = { step: 'start', msg: '' };
+  function fixGo(step, msg) { fix = { step, msg: msg || '' }; if (sheetOpen) renderTabs(); }
+  const typeKeys = keys => keys.forEach(k => sendRaw({ t: 'key', v: k, mods: [], speed: cheatSpeed }));
+  const syncConsole = extra => sendRaw(Object.assign({ t: 'console' }, extra));
+  const speedName = () => SPEED_NAMES[cheatSpeed];
+
+  function renderFix() {
+    const w = document.createElement('div');
+    w.className = 'wiz';
+    const p = html => { const e = document.createElement('p'); e.innerHTML = html; w.appendChild(e); };
+    const btns = list => {
+      const d = document.createElement('div'); d.className = 'btns';
+      list.forEach(([label, fn]) => {
+        const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = label;
+        b.addEventListener('click', fn); d.appendChild(b);
+      });
+      w.appendChild(d);
+    };
+    if (fix.msg) p('<b>' + esc(fix.msg) + '</b>');
+
+    switch (fix.step) {
+      case 'start':
+        p('<b>Step 1/3 — Cheat box check</b>');
+        p('PC par GTA ke andar click kar ke game ko active karo. Story Mode mein khade raho (mission mein nahi). Phir neeche button dabao.');
+        btns([['① Cheat box kholo (~)', () => {
+          directMode = false; saveCheatPrefs(); syncConsole({ direct: false });
+          sendRaw({ t: 'key', v: 'grave', mods: [], speed: cheatSpeed });
+          fixGo('boxAsk');
+        }]]);
+        break;
+      case 'boxAsk':
+        p('Game screen par <b>top-left</b> mein chhota text box aaya?');
+        btns([
+          ['✅ Haan, box dikh raha hai', () => { syncConsole({ open: true }); fixGo('typeTest'); }],
+          ['❌ Nahi, kuch nahi aaya', () => { syncConsole({ open: false }); fixGo('noBox'); }]
+        ]);
+        break;
+      case 'noBox':
+        p('Theek hai. Do wajah ho sakti hain: GTA window active nahi thi, ya tere GTA mein cheat box hota hi nahi aur cheat seedha type hota hai.');
+        btns([
+          ['🔁 Dobara try karo', () => fixGo('start')],
+          ['⌨️ Seedha typing try karo', () => fixGo('directTest')]
+        ]);
+        break;
+      case 'typeTest':
+        p('<b>Step 2/3 — Typing check</b>');
+        p('Ab main box mein <b>TURTLE</b> likhunga (Enter nahi dabaunga). Typing speed: <b>' + esc(speedName()) + '</b>. Button dabane ke baad 2-3 second ruko.');
+        btns([['② TURTLE likho', () => { typeKeys(['t', 'u', 'r', 't', 'l', 'e']); fixGo('typeAsk'); }]]);
+        break;
+      case 'typeAsk':
+        p('Box mein bilkul <b>TURTLE</b> likha aaya (6 letters, koi kam ya ghalat nahi)?');
+        btns([
+          ['✅ Haan, bilkul theek', () => fixGo('enterTest')],
+          ['⚠️ Letter kam ya ghalat', () => {
+            const was = cheatSpeed;
+            cheatSpeed = Math.min(SPEED_NAMES.length - 1, cheatSpeed + 1); saveCheatPrefs();
+            typeKeys(Array(12).fill('backspace'));
+            fixGo('typeTest', was === cheatSpeed ? 'Speed pehle se sab se slow hai. Box saaf kar diya, phir try karo.'
+                                                  : 'Speed ab ' + speedName() + ' hai. Box saaf kar diya, dobara try karo.');
+          }],
+          ['😵 Character ne harkat ki / pause menu khula', () => { syncConsole({ open: false }); fixGo('noBox'); }]
+        ]);
+        break;
+      case 'enterTest':
+        p('<b>Step 3/3 — Enter check</b>');
+        p('Ab main Enter dabaunga.');
+        btns([['③ Enter dabao', () => { typeKeys(['enter']); fixGo('enterAsk'); }]]);
+        break;
+      case 'enterAsk':
+        p('Enter ke baad wo text box abhi bhi screen par hai?');
+        btns([
+          ['📦 Haan, abhi bhi khula hai', () => { afterEnter = 'open'; boxOpen = true; saveCheatPrefs(); syncConsole({ open: true, after_enter: 'open', direct: false }); updatePill(); fixGo('done'); }],
+          ['✅ Nahi, band ho gaya', () => { afterEnter = 'closed'; boxOpen = false; saveCheatPrefs(); syncConsole({ open: false, after_enter: 'closed', direct: false }); updatePill(); fixGo('done'); }]
+        ]);
+        break;
+      case 'directTest':
+        p('<b>Seedha typing test</b>');
+        p('Game mein khade ho jao. Main bina box ke seedha <b>TURTLE</b> type karunga. Agar kaam kare to health aur armor full ho jayega.');
+        btns([['Seedha TURTLE type karo', () => {
+          directMode = true; saveCheatPrefs(); syncConsole({ direct: true });
+          sendRaw({ t: 'cheat', v: 'TURTLE', speed: cheatSpeed });
+          fixGo('directAsk');
+        }]]);
+        break;
+      case 'directAsk':
+        p('Health / armor full hua, ya cheat ka message aaya?');
+        btns([
+          ['✅ Haan, chal gaya', () => fixGo('done')],
+          ['❌ Nahi', () => { directMode = false; saveCheatPrefs(); syncConsole({ direct: false }); fixGo('fail'); }]
+        ]);
+        break;
+      case 'fail':
+        p('Dono tareeqe nahi chale. Ye check karo:');
+        p('1) PC par GTA ke andar click karo (game active ho)<br>2) Agar GTA Administrator se chalta hai to <b>server.py bhi Administrator se</b> chalao<br>3) Typing speed "Very slow" karke dobara try karo<br>4) Keyboard US layout ho (<b>`~</b> key number 1 ke left mein)');
+        btns([['🔁 Dobara shuru', () => fixGo('start')]]);
+        break;
+      default:   /* done */
+        p('<b>✅ Calibration complete</b>');
+        p('Entry: <b>' + (directMode ? 'Seedha typing (bina box)' : 'Cheat box (~)') + '</b><br>' +
+          (directMode ? '' : 'Enter ke baad box: <b>' + (afterEnter === 'open' ? 'khula rehta hai' : 'khud band ho jata hai') + '</b><br>') +
+          'Typing speed: <b>' + esc(speedName()) + '</b>');
+        p('Ab kisi bhi cheat ko try karo. Phir bhi ghalat chale to speed "Very slow" kar do.');
+        btns([['🎮 Cheats par wapas', () => { activeTab = 0; renderTabs(); }], ['🔁 Test dobara', () => fixGo('start')]]);
+    }
+    grid.appendChild(w);
   }
 
   function renderKeyboard() {
@@ -1049,9 +1173,15 @@
     row(speedLabel(), b => { cheatSpeed = (cheatSpeed + 1) % SPEED_NAMES.length; try { localStorage.setItem('gp_cspeed', cheatSpeed); } catch (e) {} b.innerHTML = speedLabel(); });
     row(afterLabel(), b => {
       afterEnter = afterEnter === 'open' ? 'closed' : 'open';
-      try { localStorage.setItem('gp_after', afterEnter); } catch (e) {}
+      saveCheatPrefs();
       sendRaw({ t: 'console', after_enter: afterEnter });
       b.innerHTML = afterLabel();
+    });
+    row(directLabel(), b => {
+      directMode = !directMode;
+      saveCheatPrefs();
+      sendRaw({ t: 'console', direct: directMode });
+      b.innerHTML = directLabel();
     });
     const a = document.createElement('div'); a.className = 'setting';
     a.innerHTML = '<a class="cheat" href="/">🥋 Switch to Tekken layout</a>';
@@ -1063,6 +1193,8 @@
   const autoLabel = () => '🔁 Switch layout when I press Y: ' + (autoSwitch ? 'On' : 'Off');
   const speedLabel = () => '⏱️ Cheat typing speed: ' + SPEED_NAMES[cheatSpeed] + (cheatSpeed === 0 ? '' : ' (safer)');
   const afterLabel = () => '📦 After a cheat the PC box: ' + (afterEnter === 'open' ? 'stays open' : 'closes by itself');
+
+  const directLabel = () => '⌨️ Cheat entry: ' + (directMode ? 'type directly (no box)' : 'cheat box (~)');
 
   function updatePill() {
     const p = $('boxpill');

@@ -238,13 +238,26 @@ SPEEDS = (1.0, 1.7, 2.6)
 #   open          - assumed state right now
 #   after_enter_open - does the box stay open after Enter? (phone setting;
 #                      default: it closes itself)
-CONSOLE = {"open": False, "after_enter_open": False}
+#   direct         - "type directly" mode: no cheat box at all, just the letters
+#                    (some game versions take cheats typed straight into the game)
+CONSOLE = {"open": False, "after_enter_open": False, "direct": False}
+
+
+def console_payload() -> dict:
+    return {"t": "console", "open": CONSOLE["open"], "direct": CONSOLE["direct"],
+            "after_enter": "open" if CONSOLE["after_enter_open"] else "closed"}
+
+
+def speed_from(msg) -> float:
+    try:
+        return SPEEDS[max(0, min(len(SPEEDS) - 1, int(msg.get("speed", 0))))]
+    except (TypeError, ValueError):
+        return SPEEDS[0]
 
 
 async def announce_console():
     for c in list(CLIENTS):
-        await safe_send(c, {"t": "console", "open": CONSOLE["open"],
-                            "after_enter": "open" if CONSOLE["after_enter_open"] else "closed"})
+        await safe_send(c, console_payload())
 
 
 async def run_typing(ws: WebSocket, kind: str, value: str, mods=(), speed: float = 1.0):
@@ -261,14 +274,17 @@ async def run_typing(ws: WebSocket, kind: str, value: str, mods=(), speed: float
     try:
         async with TYPING_LOCK:
             try:
-                if kind == "cheat":
+                if kind == "cheat" and CONSOLE["direct"]:
+                    await asyncio.to_thread(pc_keys.type_cheat, value, False, speed, False)
+                    print(f"[cheat] typed {value} directly (no cheat box), speed x{speed}")
+                elif kind == "cheat":
                     open_console = not CONSOLE["open"]
                     await asyncio.to_thread(pc_keys.type_cheat, value, open_console, speed)
                     CONSOLE["open"] = CONSOLE["after_enter_open"]
                     print(f"[cheat] typed {value} (console {'opened' if open_console else 'was already open'}, speed x{speed})")
                     await announce_console()
                 else:
-                    await asyncio.to_thread(pc_keys.press_key, value, tuple(mods))
+                    await asyncio.to_thread(pc_keys.press_key, value, tuple(mods), speed)
                     # keep our idea of the cheat box in step with manual keys
                     if value in ("grave", "tilde") and not mods:
                         CONSOLE["open"] = not CONSOLE["open"]
@@ -448,8 +464,8 @@ async def favicon():
 #     {"t":"s","m":<bitmask>}           full button state (sent on every change)
 #     {"t":"a","lx":..,"ly":..,"rx":..,"ry":..}   analog sticks, -1..1 (GTA 5)
 #     {"t":"cheat","v":"TURTLE","speed":0|1|2}   type a cheat from cheats.json (GTA 5)
-#     {"t":"console","open":true,"after_enter":"closed"}   tell the server what the cheat box looks like
-#     -> {"t":"console","open":bool,"after_enter":"open"|"closed"}   (server's idea of it)
+#     {"t":"console","open":true,"after_enter":"closed","direct":false}   tell the server what the cheat box looks like
+#     -> {"t":"console","open":bool,"after_enter":"open"|"closed","direct":bool}   (server's idea of it)
 #     {"t":"key","v":"a","mods":["shift"]}   tap a key, optional Shift/Ctrl/Alt (GTA 5 keyboard)
 #     {"t":"mm","dx":..,"dy":..}        mouse move (relative), {"t":"mc","b":"left"} click,
 #     {"t":"mb","b":"left","d":1|0}     button down/up, {"t":"mw","d":1|-1} wheel   (GTA 5 mouse mode)
@@ -510,13 +526,9 @@ async def ws_endpoint(ws: WebSocket):
                 mods = msg.get("mods") or []
                 mods_ok = isinstance(mods, list) and all(m in pc_keys.MODIFIERS for m in mods)
                 if kind == "cheat" and v.upper() in allowed_cheat_codes():
-                    try:
-                        speed = SPEEDS[max(0, min(len(SPEEDS) - 1, int(msg.get("speed", 0))))]
-                    except (TypeError, ValueError):
-                        speed = SPEEDS[0]
-                    asyncio.create_task(run_typing(ws, "cheat", v.upper(), (), speed))
+                    asyncio.create_task(run_typing(ws, "cheat", v.upper(), (), speed_from(msg)))
                 elif kind == "key" and v in pc_keys.ALL_KEYS and mods_ok:
-                    asyncio.create_task(run_typing(ws, "key", v, mods))
+                    asyncio.create_task(run_typing(ws, "key", v, mods, speed_from(msg)))
                 else:
                     await safe_send(ws, {"t": "typed", "kind": kind, "v": v, "ok": False, "msg": "Not allowed"})
 
@@ -528,6 +540,8 @@ async def ws_endpoint(ws: WebSocket):
                     CONSOLE["open"] = bool(msg["open"])
                 if msg.get("after_enter") in ("open", "closed"):
                     CONSOLE["after_enter_open"] = msg["after_enter"] == "open"
+                if "direct" in msg:
+                    CONSOLE["direct"] = bool(msg["direct"])
                 await announce_console()
 
             elif kind in ("mm", "mc", "mb", "mw"):
@@ -583,8 +597,7 @@ async def ws_endpoint(ws: WebSocket):
                 me = slot
                 print(f"[join] Player {number} <- {ip}")
                 await safe_send(ws, {"t": "joined", "player": number})
-                await safe_send(ws, {"t": "console", "open": CONSOLE["open"],
-                                     "after_enter": "open" if CONSOLE["after_enter_open"] else "closed"})
+                await safe_send(ws, console_payload())
                 await broadcast_slots()
 
             elif kind == "leave":
