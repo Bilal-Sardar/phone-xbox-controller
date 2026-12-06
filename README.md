@@ -55,6 +55,12 @@ Open `http://<pc-ip>:5000/gta5` on the phone (the console prints this link too),
 - **Look stick:** touch any empty spot on the right half and drag. Both sticks work at the same time.
 - **Buttons:** LT, LB, RB, RT, A, B, X, Y, D-pad, Select, Start, L3 and R3 (stick clicks). GTA's own menus work with these too.
 
+**Layouts for vehicles**
+
+The row of icons under the Cheats button (🚶 🚗 🏍️ 🚤 🚁 ✈️) switches the screen to that vehicle's layout: bigger pedals for ground vehicles (red LT = brake, green RT = gas), bigger yaw keys for helicopter and plane, and every button shows what it does there (Horn, Handbrake, Throttle up, Landing gear ...). The captions follow GTA V's default Xbox controller scheme.
+
+The page cannot see inside the game, so it guesses: each time you press **Y** (get in / get out) it flips between On foot and the last vehicle layout you used. If it guesses wrong (for example you got into a helicopter), tap the right icon once; it remembers that vehicle for the next Y. You can turn the guessing off in Settings.
+
 **Everything else (top centre of the screen)**
 
 - **🎮 Cheats:** every GTA V PC cheat as a button, in groups (Player, Wanted, Weapons, Vehicles, World & Fun). Tap one and the PC opens the cheat box (`~`), types the code and presses Enter.
@@ -68,7 +74,8 @@ Notes:
 
 - Cheats, mouse and keyboard need Windows. GTA V must be the active window on the PC, so don't click elsewhere on the PC while playing. The `~` key assumes a US keyboard layout.
 - Cheats work in Story Mode free roam only. They do not work during missions, and using one turns off auto-save. Do not use them in GTA Online.
-- If a cheat sometimes loses a letter, raise `KEY_HOLD` and `KEY_GAP` at the top of `pc_keys.py`.
+- **The cheat box is a toggle.** `~` opens it and a second `~` closes it. If the PC presses `~` while the box is already open, the cheat's letters go to the game as real keys (for example `P` opens the pause menu and Enter then picks Map). To avoid that the server remembers whether it thinks the box is open and only presses `~` when it is closed. The **📦 Cheat box** button at the top of the Cheats screen shows that guess. If it is wrong (the box is visible on the PC but the button says "closed", or the other way round) tap it once to fix it. In Settings, **After a cheat the PC box** tells the server whether the box closes itself after Enter (default) or stays open. Watch the PC screen after your first cheat to see which one is true for your game.
+- **Cheat typing speed** (Settings) is Slow by default. If cheats still misfire or lose a letter, set it to Very slow. You can also raise `KEY_HOLD`, `KEY_GAP` and `CONSOLE_DELAY` at the top of `pc_keys.py`.
 - To add or remove cheats, edit `cheats.json` (no restart needed). Only plain letters and digits are accepted. The phone can only trigger codes listed in that file, and only the keys and mouse buttons built into `pc_keys.py`.
 - If you run the game as Administrator, run `python server.py` as Administrator too, otherwise Windows blocks the typed keys and mouse moves.
 - If you close the page while a mouse button is held, the server lets it go, so nothing stays stuck.

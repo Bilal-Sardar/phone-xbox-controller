@@ -183,6 +183,41 @@
   .face[data-btn="b"] { --c: var(--b); left: calc(var(--u) * 30);   top: calc(var(--u) * 15.5); }
   .face[data-btn="a"] { --c: var(--a); left: calc(var(--u) * 15.5); top: calc(var(--u) * 30); }
 
+  /* captions on buttons (change with the layout mode) */
+  .face, .click { flex-direction: column; line-height: 1; }
+  .face small { font-size: calc(var(--u) * 2.6); font-weight: 700; margin-top: calc(var(--u) * 0.5); opacity: 0.9; }
+  .face.on small { color: #0b0f14; }
+  .click small { font-size: calc(var(--u) * 2.2); font-weight: 600; margin-top: calc(var(--u) * 0.3); }
+  small:empty { display: none; }
+
+  /* layout mode chips: On foot / Car / Bike / Boat / Heli / Plane */
+  #modes {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    top: calc(var(--st) + var(--u) * 45);
+    width: calc(var(--u) * 70); display: flex; gap: calc(var(--u) * 1);
+  }
+  .chip {
+    flex: 1; height: calc(var(--u) * 9);
+    border-radius: calc(var(--u) * 3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--u) * 5); background: var(--panel2); border: 1px solid var(--line);
+  }
+  .chip.active, .chip.on { background: var(--accent); border-color: var(--accent); }
+
+  /* vehicle layouts: big pedals for ground vehicles, big yaw keys for aircraft */
+  #pad.m-car .sh[data-btn=lt], #pad.m-car .sh[data-btn=rt],
+  #pad.m-bike .sh[data-btn=lt], #pad.m-bike .sh[data-btn=rt],
+  #pad.m-boat .sh[data-btn=lt], #pad.m-boat .sh[data-btn=rt],
+  #pad.m-heli .sh[data-btn=lt], #pad.m-heli .sh[data-btn=rt],
+  #pad.m-plane .sh[data-btn=lt], #pad.m-plane .sh[data-btn=rt] { height: calc(var(--u) * 21); }
+  #pad.m-heli .sh[data-btn=lb], #pad.m-heli .sh[data-btn=rb],
+  #pad.m-plane .sh[data-btn=lb], #pad.m-plane .sh[data-btn=rb] { height: calc(var(--u) * 21); }
+  #pad.m-car .sh[data-btn=rt], #pad.m-bike .sh[data-btn=rt], #pad.m-boat .sh[data-btn=rt],
+  #pad.m-heli .sh[data-btn=rt], #pad.m-plane .sh[data-btn=rt] { background: linear-gradient(#2c6b38, #17391e); color: #cfe9d4; }
+  #pad.m-car .sh[data-btn=lt], #pad.m-bike .sh[data-btn=lt], #pad.m-boat .sh[data-btn=lt],
+  #pad.m-heli .sh[data-btn=lt], #pad.m-plane .sh[data-btn=lt] { background: linear-gradient(#6b2c2c, #391717); color: #efd0d0; }
+  #pad .sh.on { background: var(--accent) !important; color: #111 !important; }
+
   /* floating stick graphics */
   .ring, .nub { position: absolute; border-radius: 50%; pointer-events: none; display: none; z-index: 5; }
   .ring {
@@ -197,10 +232,10 @@
   }
 
   #toast {
-    position: fixed; left: 50%; top: calc(var(--st) + var(--u) * 48);
-    transform: translateX(-50%); max-width: 60%;
+    position: fixed; left: 17%; top: calc(var(--st) + var(--u) * 30);
+    transform: translateX(-50%); max-width: 31%;
     background: rgba(0, 0, 0, 0.88); border: 1px solid var(--line);
-    padding: 8px 14px; border-radius: 10px; font-size: 14px; text-align: center;
+    padding: 8px 14px; border-radius: 10px; font-size: 14px; text-align: center; white-space: pre-line;
     opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 80;
   }
   #toast.show { opacity: 1; }
@@ -230,6 +265,8 @@
   .sh-head { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
   .sh-title { font-weight: 900; font-size: 18px; flex: 1; }
   .sh-title span { color: var(--accent); }
+  #boxpill { height: 38px; padding: 0 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--muted); }
+  #boxpill.open { background: var(--accent); border-color: var(--accent); color: #111; }
   #close { height: 38px; padding: 0 18px; border-radius: 10px; background: var(--b); font-weight: 800; font-size: 15px; }
   .tabs { display: flex; gap: 6px; margin: 8px 0; overflow-x: auto; flex: 0 0 auto; touch-action: pan-x; padding-bottom: 2px; }
   .tab {
@@ -307,16 +344,16 @@
 <div id="pad" class="screen show">
   <div id="rotate"><div><b>&#8635;</b>Rotate your phone to landscape</div></div>
 
-  <div class="zone-hint l">MOVE</div>
-  <div class="zone-hint r">LOOK</div>
+  <div class="zone-hint l" id="hintL">MOVE</div>
+  <div class="zone-hint r" id="hintR">LOOK</div>
 
   <div class="shoulders left">
-    <div class="sh" data-btn="lt">LT<small>Aim / Brake</small></div>
-    <div class="sh" data-btn="lb">LB</div>
+    <div class="sh" data-btn="lt">LT<small></small></div>
+    <div class="sh" data-btn="lb">LB<small></small></div>
   </div>
   <div class="shoulders right">
-    <div class="sh" data-btn="rb">RB</div>
-    <div class="sh" data-btn="rt">RT<small>Shoot / Gas</small></div>
+    <div class="sh" data-btn="rb">RB<small></small></div>
+    <div class="sh" data-btn="rt">RT<small></small></div>
   </div>
 
   <div id="center">
@@ -333,7 +370,16 @@
     </div>
   </div>
 
-  <div class="click" id="l3" data-btn="l3">L3</div>
+  <div id="modes">
+    <div class="chip" data-act="mode:foot" title="On foot">🚶</div>
+    <div class="chip" data-act="mode:car" title="Car">🚗</div>
+    <div class="chip" data-act="mode:bike" title="Bike / bicycle">🏍️</div>
+    <div class="chip" data-act="mode:boat" title="Boat">🚤</div>
+    <div class="chip" data-act="mode:heli" title="Helicopter">🚁</div>
+    <div class="chip" data-act="mode:plane" title="Plane">✈️</div>
+  </div>
+
+  <div class="click" id="l3" data-btn="l3">L3<small></small></div>
   <div id="dpad">
     <div class="disc"></div>
     <div class="hub"></div>
@@ -342,13 +388,13 @@
     <div class="arm" data-dir="left"></div>
     <div class="arm" data-dir="right"></div>
   </div>
-  <div class="click" id="r3" data-btn="r3">R3</div>
+  <div class="click" id="r3" data-btn="r3">R3<small></small></div>
 
   <div id="faces">
-    <div class="face" data-btn="y">Y</div>
-    <div class="face" data-btn="x">X</div>
-    <div class="face" data-btn="b">B</div>
-    <div class="face" data-btn="a">A</div>
+    <div class="face" data-btn="y">Y<small></small></div>
+    <div class="face" data-btn="x">X<small></small></div>
+    <div class="face" data-btn="b">B<small></small></div>
+    <div class="face" data-btn="a">A<small></small></div>
   </div>
 
   <div class="ring" id="ringL"></div><div class="nub" id="nubL"></div>
@@ -368,6 +414,7 @@
   <div class="sh-head">
     <div class="sh-title">GTA <span>V</span> · Remote</div>
     <div id="typed"></div>
+    <button id="boxpill" title="What the PC's cheat box looks like right now. Tap to correct it.">📦 Cheat box: closed</button>
     <button id="close">✕ Close</button>
   </div>
   <div class="tabs" id="tabs"></div>
@@ -436,6 +483,35 @@
   let lookIdx = loadIdx('gp_look', LOOK_STEPS.length, 1);
   let mouseIdx = loadIdx('gp_mouse', MOUSE_STEPS.length, 1);
 
+  /* cheat typing: speed + what we know about the PC's cheat box */
+  const SPEED_NAMES = ['Normal', 'Slow', 'Very slow'];
+  let cheatSpeed = loadIdx('gp_cspeed', SPEED_NAMES.length, 1);
+  let boxOpen = false;
+  let afterEnter = 'closed';
+  try { afterEnter = localStorage.getItem('gp_after') === 'open' ? 'open' : 'closed'; } catch (e) {}
+
+  /* ---- layout modes. Captions follow GTA V's default Xbox controller scheme. ---- */
+  const GROUND = { lt: 'Brake / Reverse', rt: 'Gas', lb: 'Aim drive-by', rb: 'Handbrake', a: 'Duck', x: 'Weapon', b: 'Cine cam', y: 'Get out', l3: 'Horn', r3: 'Back' };
+  const AIR = { lt: 'Throttle down', rt: 'Throttle up', lb: 'Yaw left', rb: 'Yaw right', a: '', x: 'Fire', b: '', y: 'Get out', l3: 'Gear', r3: 'Cam' };
+  const MODES = {
+    foot:  { icon: '🚶', name: 'On foot',    cls: 'foot',  left: 'MOVE', right: 'LOOK',
+             tip: 'Hold LB = weapon wheel · D-pad ◀ ▶ = weapons',
+             cap: { lt: 'Aim', rt: 'Fire', lb: 'Weapons', rb: 'Cover', a: 'Sprint', x: 'Jump', b: 'Melee/Reload', y: 'Get in', l3: 'Stealth', r3: 'Back' } },
+    car:   { icon: '🚗', name: 'Car',        cls: 'car',   left: 'STEER', right: 'LOOK',
+             tip: 'D-pad ◀ = radio · ▶ = headlights', cap: GROUND },
+    bike:  { icon: '🏍️', name: 'Bike',       cls: 'bike',  left: 'STEER / LEAN', right: 'LOOK',
+             tip: 'Stick up/down = lean · A tap = bicycle sprint', cap: { ...GROUND, a: 'Pedal' } },
+    boat:  { icon: '🚤', name: 'Boat',       cls: 'boat',  left: 'STEER', right: 'LOOK',
+             tip: 'Same buttons as a car', cap: GROUND },
+    heli:  { icon: '🚁', name: 'Helicopter', cls: 'heli',  left: 'PITCH / ROLL', right: 'CAMERA',
+             tip: 'LB / RB = yaw · hold L3 = hook / VTOL', cap: AIR },
+    plane: { icon: '✈️', name: 'Plane',      cls: 'plane', left: 'PITCH / ROLL', right: 'CAMERA',
+             tip: 'LB / RB = yaw · L3 = landing gear', cap: AIR }
+  };
+  let mode = 'foot', lastVehicle = 'car';
+  let autoSwitch = true;
+  try { autoSwitch = localStorage.getItem('gp_auto') !== '0'; } catch (e) {}
+
   const canVibrate = typeof navigator.vibrate === 'function';
   let vibOn = true;
   try { vibOn = localStorage.getItem('gp_vib') !== '0'; } catch (e) {}
@@ -493,7 +569,13 @@
           sentMask = -1;
           sendState(true);
           sendSticks(true);
+          sendRaw({ t: 'console', after_enter: afterEnter });
           acquireWake();
+          break;
+        case 'console':
+          boxOpen = !!m.open;
+          if (m.after_enter) afterEnter = m.after_enter;
+          updatePill();
           break;
         case 'kicked':
           joined = false;
@@ -649,6 +731,8 @@
     if (next === curMask) return;
     const newlyPressed = next & ~curMask & ~(U | D | L | R);
     curMask = next;
+    /* Y = get in / get out: flip between On foot and the last vehicle layout */
+    if (autoSwitch && (newlyPressed & BIT.y)) setMode(mode === 'foot' ? lastVehicle : 'foot', 'auto');
     if (newlyPressed && canVibrate && vibOn && rumbleLevel === 0) navigator.vibrate(15);
     paint(next);
     sendState(false);
@@ -781,8 +865,29 @@
       .catch(() => { if (!quiet) toast('Fullscreen was blocked by the browser.', 'err'); });
   }
 
+  /* ---------- layout modes ---------- */
+  function setMode(m, how) {
+    if (!MODES[m]) return;
+    const def = MODES[m];
+    mode = m;
+    if (m !== 'foot') lastVehicle = m;
+    const padEl = $('pad');
+    padEl.className = padEl.className.replace(/\bm-\w+\b/g, '').trim() + ' m-' + def.cls;
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.act === 'mode:' + m));
+    for (const k in def.cap) {
+      const el = els[k], s = el && el.querySelector('small');
+      if (s) s.textContent = def.cap[k];
+    }
+    $('hintL').textContent = def.left;
+    $('hintR').textContent = def.right;
+    requestAnimationFrame(layout);            /* button sizes changed */
+    if (how) toast(def.icon + ' ' + def.name + ' layout' + (def.tip ? '\n' + def.tip : '') +
+                   (how === 'auto' ? '\nWrong? tap the right icon.' : ''), how === 'auto' ? '' : 'ok');
+  }
+
   function runAction(name) {
-    if (name === 'sheet') openSheet('cheats');
+    if (name.startsWith('mode:')) setMode(name.slice(5), 'manual');
+    else if (name === 'sheet') openSheet('cheats');
     else if (name === 'kb') openSheet('keyboard');
     else if (name === 'mouse') openMouse();
     else if (name === 'fs') toggleFullscreen();
@@ -891,7 +996,8 @@
         grid.appendChild(mkBtn('cheat', '<span class="ic">' + esc(c.icon || '🎮') + '</span><span><span class="nm">' + esc(c.name) +
           '</span><span class="cd">' + esc(c.code) + '</span></span>', b => sendCheat(c, b)));
       });
-      note.textContent = (cheatData && cheatData.note) || '';
+      note.textContent = ((cheatData && cheatData.note) || '') +
+        ' If the cheat box is open on the PC but the "Cheat box" button above says closed (or the other way round), tap it once to fix it.';
     } else if (tab.type === 'game') {
       GAME_KEYS.forEach(([k, label, icon]) => {
         grid.appendChild(mkBtn('cheat', '<span class="ic">' + icon + '</span><span><span class="nm">' + esc(label) +
@@ -939,6 +1045,14 @@
     row(vibLabel(), b => { toggleVibration(); b.innerHTML = vibLabel(); });
     row(lookLabel(), b => { lookIdx = (lookIdx + 1) % LOOK_STEPS.length; try { localStorage.setItem('gp_look', lookIdx); } catch (e) {} b.innerHTML = lookLabel(); });
     row(mouseLabel(), b => { mouseIdx = (mouseIdx + 1) % MOUSE_STEPS.length; try { localStorage.setItem('gp_mouse', mouseIdx); } catch (e) {} b.innerHTML = mouseLabel(); });
+    row(autoLabel(), b => { autoSwitch = !autoSwitch; try { localStorage.setItem('gp_auto', autoSwitch ? '1' : '0'); } catch (e) {} b.innerHTML = autoLabel(); });
+    row(speedLabel(), b => { cheatSpeed = (cheatSpeed + 1) % SPEED_NAMES.length; try { localStorage.setItem('gp_cspeed', cheatSpeed); } catch (e) {} b.innerHTML = speedLabel(); });
+    row(afterLabel(), b => {
+      afterEnter = afterEnter === 'open' ? 'closed' : 'open';
+      try { localStorage.setItem('gp_after', afterEnter); } catch (e) {}
+      sendRaw({ t: 'console', after_enter: afterEnter });
+      b.innerHTML = afterLabel();
+    });
     const a = document.createElement('div'); a.className = 'setting';
     a.innerHTML = '<a class="cheat" href="/">🥋 Switch to Tekken layout</a>';
     grid.appendChild(a);
@@ -946,6 +1060,20 @@
   const vibLabel = () => canVibrate ? '📳 Vibration: ' + (vibOn ? 'On' : 'Off') : '📳 Vibration: not supported';
   const lookLabel = () => '👁️ Look speed (pad): ' + LOOK_STEPS[lookIdx][0];
   const mouseLabel = () => '🖱️ Mouse speed (touchpad): ' + MOUSE_STEPS[mouseIdx][0];
+  const autoLabel = () => '🔁 Switch layout when I press Y: ' + (autoSwitch ? 'On' : 'Off');
+  const speedLabel = () => '⏱️ Cheat typing speed: ' + SPEED_NAMES[cheatSpeed] + (cheatSpeed === 0 ? '' : ' (safer)');
+  const afterLabel = () => '📦 After a cheat the PC box: ' + (afterEnter === 'open' ? 'stays open' : 'closes by itself');
+
+  function updatePill() {
+    const p = $('boxpill');
+    p.classList.toggle('open', boxOpen);
+    p.textContent = '📦 Cheat box: ' + (boxOpen ? 'OPEN' : 'closed');
+  }
+  $('boxpill').addEventListener('click', () => {
+    boxOpen = !boxOpen;                       /* tell the PC what we really see */
+    updatePill();
+    sendRaw({ t: 'console', open: boxOpen });
+  });
 
   let typedTimer;
   function setTyped(text, cls) {
@@ -956,7 +1084,7 @@
   }
 
   function sendCheat(c, btn) {
-    if (!sendRaw({ t: 'cheat', v: c.code })) { setTyped('Not connected', 'err'); return; }
+    if (!sendRaw({ t: 'cheat', v: c.code, speed: cheatSpeed })) { setTyped('Not connected', 'err'); return; }
     btn.classList.add('busy');
     setTyped('Typing ' + c.code + '…');
     if (canVibrate && vibOn) navigator.vibrate(20);
@@ -1138,6 +1266,8 @@
     if (!vibOn) stopRumble();
   }
 
+  setMode('foot');
+  updatePill();
   connect();
 })();
 </script>

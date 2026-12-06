@@ -20,10 +20,12 @@ AVAILABLE = sys.platform == "win32"
 
 # Timing (seconds). If a cheat sometimes gets a letter dropped, e.g. because
 # the game runs at a low frame rate, raise KEY_HOLD / KEY_GAP a little.
-KEY_HOLD = 0.06        # how long each key stays pressed
-KEY_GAP = 0.05         # pause between two keys
-CONSOLE_DELAY = 0.35   # wait after "~" for the console box to open
-ENTER_DELAY = 0.12     # wait before the final Enter
+KEY_HOLD = 0.07        # how long each key stays pressed
+KEY_GAP = 0.06         # pause between two keys
+CONSOLE_DELAY = 0.60   # wait after "~" for the console box to open
+ENTER_DELAY = 0.20     # wait before the final Enter
+# The phone's "Cheat typing speed" setting multiplies all of the above:
+# Normal = 1.0, Slow = 1.7, Very slow = 2.6 (see SPEEDS in server.py).
 
 # --------------------------------------------------------------------------- #
 # Scan codes (set 1). Value = (scan_code, is_extended_key)
@@ -139,13 +141,14 @@ def _send(scan: int, extended: bool, up: bool) -> None:
         raise OSError("SendInput was blocked (is the game running as Administrator?)")
 
 
-def tap(key) -> None:
-    """Press and release one key. `key` is a (scan_code, extended) tuple."""
+def tap(key, speed: float = 1.0) -> None:
+    """Press and release one key. `key` is a (scan_code, extended) tuple.
+    `speed` > 1 holds the key longer and waits longer afterwards."""
     scan, ext = key
     _send(scan, ext, up=False)
-    time.sleep(KEY_HOLD)
+    time.sleep(KEY_HOLD * speed)
     _send(scan, ext, up=True)
-    time.sleep(KEY_GAP)
+    time.sleep(KEY_GAP * speed)
 
 
 def press_key(name: str, mods=()) -> None:
@@ -208,13 +211,18 @@ def mouse_wheel(notches: int) -> None:
     _send_mouse(_MOUSEEVENTF_WHEEL, data=int(notches) * 120)
 
 
-def type_cheat(code: str) -> None:
-    """GTA V (PC): open the console with ~, type the code, press Enter."""
+def type_cheat(code: str, open_console: bool = True, speed: float = 1.0) -> None:
+    """GTA V (PC): open the console with ~, type the code, press Enter.
+
+    open_console=False skips the "~" (the cheat box is already open, so another
+    "~" would CLOSE it and the letters would land in the game as real key
+    presses: W walks, P pauses and so on)."""
     code = code.lower()
     keys = [CHAR_KEYS[ch] for ch in code]      # KeyError = unsupported character
-    tap(NAMED_KEYS["tilde"])
-    time.sleep(CONSOLE_DELAY)
+    if open_console:
+        tap(NAMED_KEYS["tilde"], speed)
+        time.sleep(CONSOLE_DELAY * speed)
     for k in keys:
-        tap(k)
-    time.sleep(ENTER_DELAY)
-    tap(NAMED_KEYS["enter"])
+        tap(k, speed)
+    time.sleep(ENTER_DELAY * speed)
+    tap(NAMED_KEYS["enter"], speed)
